@@ -1,8 +1,12 @@
 import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
+import { ObjectId } from "mongodb"
 
-import { VendorSubscription } from "@/components/dashboard/vendor-subscription"
+import {
+  VendorSubscription,
+  type CheckoutStatus,
+} from "@/components/dashboard/vendor-subscription"
 import { auth, db } from "@/lib/auth"
 import { normalizeVendorPlan } from "@/lib/plans"
 import { APP_HOME, isAppRole } from "@/lib/roles"
@@ -12,7 +16,18 @@ export const metadata: Metadata = {
   title: "Subscription | WedPlan",
 }
 
-export default async function SubscriptionPage() {
+const CHECKOUT_STATUSES: CheckoutStatus[] = [
+  "success",
+  "already",
+  "cancelled",
+  "error",
+]
+
+export default async function SubscriptionPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ checkout?: string | string[] }>
+}) {
   const session = await auth.api.getSession({ headers: await headers() })
 
   if (!session) {
@@ -29,18 +44,38 @@ export default async function SubscriptionPage() {
     redirect(APP_HOME[role])
   }
 
-  // Counts exactly what the free plan limit counts (pending + approved).
-  const activeCount = await db
-    .collection<ServiceDocument>("services")
-    .countDocuments({
+  const params = await searchParams
+  const checkoutParam =
+    typeof params.checkout === "string" ? params.checkout : ""
+  const checkoutStatus = CHECKOUT_STATUSES.includes(
+    checkoutParam as CheckoutStatus
+  )
+    ? (checkoutParam as CheckoutStatus)
+    : null
+
+  // Read the plan from the database (not the session cookie) because the
+  // Stripe success flow updates it just before this page is rendered. The
+  // count matches exactly what the free plan limit counts.
+  const [account, activeCount] = await Promise.all([
+    ObjectId.isValid(session.user.id)
+      ? db
+          .collection("user")
+          .findOne(
+            { _id: new ObjectId(session.user.id) },
+            { projection: { plan: 1 } }
+          )
+      : null,
+    db.collection<ServiceDocument>("services").countDocuments({
       vendorId: session.user.id,
       status: { $in: ACTIVE_SERVICE_STATUSES },
-    })
+    }),
+  ])
 
   return (
     <VendorSubscription
-      currentPlan={normalizeVendorPlan(session.user.plan)}
+      currentPlan={normalizeVendorPlan(account?.plan)}
       activeCount={activeCount}
+      checkoutStatus={checkoutStatus}
     />
   )
 }
