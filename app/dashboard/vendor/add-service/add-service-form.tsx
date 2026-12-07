@@ -216,6 +216,7 @@ export function AddServiceForm({
         title: "Free plan limit reached",
         description: `Upgrade to premium to publish more than ${FREE_SERVICE_LIMIT} active services.`,
       })
+      router.push("/dashboard/vendor/subscription")
       return
     }
 
@@ -643,11 +644,11 @@ export function AddServiceForm({
         <div className="space-y-2">
           <Button
             type="submit"
-            disabled={isBusy || limitReached}
+            disabled={isBusy}
             className="h-11 w-full rounded-xl bg-gradient-to-r from-gold via-[#c6a46b] to-gold-strong text-[0.72rem] font-semibold tracking-[0.16em] text-[#1b1917] uppercase shadow-[0_18px_38px_-18px_rgba(176,141,87,0.9)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_24px_44px_-18px_rgba(176,141,87,1)] active:translate-y-0 disabled:opacity-70"
           >
             {isSubmitting ? <Loader2 className="animate-spin" /> : <Sparkles />}
-            {isSubmitting ? "Submitting service..." : "Submit for review"}
+            {isSubmitting ? "Submitting service..." : "Submit for Review"}
           </Button>
           <p className="text-center text-[0.7rem] text-muted-foreground">
             New services start as{" "}
