@@ -1,15 +1,14 @@
-import { headers } from "next/headers"
 import { NextResponse } from "next/server"
 
-import { auth } from "./auth"
+import { getSession } from "./core/server"
 
 export type VendorAuthResult =
-  | { vendorId: string; error?: never }
-  | { vendorId?: never; error: NextResponse }
+  | { vendorId: string; vendorEmail: string; error?: never }
+  | { vendorId?: never; vendorEmail?: never; error: NextResponse }
 
 /** Ensures the request comes from a signed-in vendor and returns their id. */
 export async function requireVendor(): Promise<VendorAuthResult> {
-  const session = await auth.api.getSession({ headers: await headers() })
+  const session = await getSession()
 
   if (!session) {
     return {
@@ -29,5 +28,5 @@ export async function requireVendor(): Promise<VendorAuthResult> {
     }
   }
 
-  return { vendorId: session.user.id }
+  return { vendorId: session.user.id, vendorEmail: session.user.email }
 }
