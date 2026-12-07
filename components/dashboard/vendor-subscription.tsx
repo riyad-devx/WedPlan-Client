@@ -4,10 +4,17 @@ import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Dialog } from "@base-ui/react/dialog"
-import { BadgeCheck, Check, Crown, Loader2, Sparkles, X } from "lucide-react"
+import {
+  BadgeCheck,
+  Check,
+  CreditCard,
+  Crown,
+  Loader2,
+  Sparkles,
+  X,
+} from "lucide-react"
 
 import { useToast } from "@/components/ui/toast"
-import { apiUrl } from "@/lib/config/api"
 import { FREE_SERVICE_LIMIT, type VendorPlan } from "@/lib/plans"
 import { cn } from "@/lib/utils"
 
@@ -23,19 +30,24 @@ const PREMIUM_FEATURES = [
   "All Free Plan Features",
 ]
 
+export type CheckoutStatus = "success" | "already" | "cancelled" | "error"
+
 export function VendorSubscription({
   currentPlan,
   activeCount,
+  checkoutStatus = null,
 }: {
   currentPlan: VendorPlan
   activeCount: number
+  checkoutStatus?: CheckoutStatus | null
 }) {
   const { toast } = useToast()
   const router = useRouter()
 
-  const [plan, setPlan] = React.useState<VendorPlan>(currentPlan)
+  const plan = currentPlan
   const [confirmOpen, setConfirmOpen] = React.useState(false)
-  const [isUpgrading, setIsUpgrading] = React.useState(false)
+  const [isRedirecting, setIsRedirecting] = React.useState(false)
+  const handledCheckoutStatus = React.useRef<CheckoutStatus | null>(null)
 
   const isPremium = plan === "premium"
   const usagePercent = Math.min(
@@ -43,50 +55,46 @@ export function VendorSubscription({
     Math.round((activeCount / FREE_SERVICE_LIMIT) * 100)
   )
 
-  async function upgrade() {
-    if (isUpgrading) {
+  // Stripe returns to the subscription page with a status after checkout, or
+  // with ?checkout=cancelled when the vendor backs out.
+  React.useEffect(() => {
+    if (!checkoutStatus || handledCheckoutStatus.current === checkoutStatus) {
       return
     }
 
-    setIsUpgrading(true)
+    handledCheckoutStatus.current = checkoutStatus
 
-    try {
-      const response = await fetch(apiUrl("/api/vendor/subscription/upgrade"), {
-        method: "POST",
-      })
-      const payload = (await response.json().catch(() => null)) as {
-        plan?: VendorPlan
-        error?: string
-      } | null
-
-      if (!response.ok || !payload?.plan) {
-        throw new Error(
-          payload?.error ?? "We could not upgrade your plan. Please try again."
-        )
-      }
-
-      setPlan(payload.plan)
-      setConfirmOpen(false)
+    if (checkoutStatus === "success") {
       toast({
         variant: "success",
-        title: "You're now on Premium",
+        title: "Payment received — you're now on Premium",
         description:
           "Unlimited active services and the premium vendor badge are unlocked.",
       })
-      router.refresh()
-    } catch (error) {
+    } else if (checkoutStatus === "already") {
+      toast({
+        variant: "info",
+        title: "You're already on Premium",
+        description:
+          "No payment was taken. Your Premium plan is already active.",
+      })
+    } else if (checkoutStatus === "cancelled") {
+      toast({
+        variant: "info",
+        title: "Checkout cancelled",
+        description: "Your plan is unchanged. You can upgrade any time.",
+      })
+    } else {
       toast({
         variant: "error",
-        title: "Plan not upgraded",
+        title: "Payment not completed",
         description:
-          error instanceof Error
-            ? error.message
-            : "We could not upgrade your plan. Please try again.",
+          "We couldn't verify this checkout. If you were charged, please contact support.",
       })
-    } finally {
-      setIsUpgrading(false)
     }
-  }
+
+    router.replace("/dashboard/vendor/subscription")
+  }, [checkoutStatus, router, toast])
 
   return (
     <section>
@@ -151,6 +159,9 @@ export function VendorSubscription({
               <p className="mt-1.5 text-sm text-muted-foreground">
                 Everything you need to start taking booking requests.
               </p>
+              <p className="mt-2 font-numeric text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+                $0 USD
+              </p>
             </div>
             {plan === "free" ? <CurrentPlanChip /> : null}
           </div>
@@ -167,7 +178,7 @@ export function VendorSubscription({
                 <span className="font-medium text-foreground">
                   Active services
                 </span>
-                <span className="text-muted-foreground tabular-nums">
+                <span className="font-numeric text-muted-foreground tabular-nums">
                   {activeCount} / {FREE_SERVICE_LIMIT}
                 </span>
               </div>
@@ -209,6 +220,12 @@ export function VendorSubscription({
               </h2>
               <p className="mt-1.5 text-sm text-muted-foreground">
                 For vendors ready to grow beyond the basics.
+              </p>
+              <p className="mt-2 font-numeric text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+                $25 USD
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                One-time payment, not monthly.
               </p>
             </div>
             {plan === "premium" ? <CurrentPlanChip /> : null}
@@ -271,15 +288,15 @@ export function VendorSubscription({
                     Upgrade to Premium?
                   </Dialog.Title>
                   <Dialog.Description className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    Your account switches to the Premium plan immediately. You
-                    get unlimited active services and a premium badge on your
-                    listings. This cannot be undone here.
+                    You&apos;ll be redirected to Stripe&apos;s secure checkout
+                    for a one-time payment. Premium unlocks automatically once
+                    the payment is confirmed.
                   </Dialog.Description>
                 </div>
               </div>
               <Dialog.Close
                 aria-label="Close upgrade confirmation"
-                disabled={isUpgrading}
+                disabled={isRedirecting}
                 className="grid size-9 shrink-0 place-items-center rounded-full border border-border/70 text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-gold/50 focus-visible:outline-none disabled:opacity-50"
               >
                 <X className="size-4" />
@@ -288,24 +305,30 @@ export function VendorSubscription({
 
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Dialog.Close
-                disabled={isUpgrading}
+                disabled={isRedirecting}
                 className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-background/70 px-5 text-[0.62rem] font-semibold tracking-[0.14em] text-foreground uppercase transition-colors duration-200 outline-none hover:border-gold/50 focus-visible:ring-2 focus-visible:ring-gold/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60"
               >
                 Not now
               </Dialog.Close>
-              <button
-                type="button"
-                onClick={() => void upgrade()}
-                disabled={isUpgrading}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#722F37] px-5 text-[0.62rem] font-semibold tracking-[0.14em] text-[#F7EFE2] uppercase transition-colors duration-200 outline-none hover:bg-[#5E2630] focus-visible:ring-2 focus-visible:ring-[#722F37]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-70"
+              <form
+                action="/api/checkout_sessions"
+                method="POST"
+                className="contents"
+                onSubmit={() => setIsRedirecting(true)}
               >
-                {isUpgrading ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Crown className="size-4" />
-                )}
-                {isUpgrading ? "Upgrading..." : "Yes, upgrade"}
-              </button>
+                <button
+                  type="submit"
+                  disabled={isRedirecting}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#722F37] px-5 text-[0.62rem] font-semibold tracking-[0.14em] text-[#F7EFE2] uppercase transition-colors duration-200 outline-none hover:bg-[#5E2630] focus-visible:ring-2 focus-visible:ring-[#722F37]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {isRedirecting ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <CreditCard className="size-4" />
+                  )}
+                  {isRedirecting ? "Redirecting..." : "Checkout"}
+                </button>
+              </form>
             </div>
           </Dialog.Popup>
         </Dialog.Portal>
