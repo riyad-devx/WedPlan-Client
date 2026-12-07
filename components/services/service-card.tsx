@@ -80,10 +80,10 @@ export function ServiceCard({
         ) : null}
 
         <span className="absolute right-3 bottom-3 inline-flex items-baseline gap-1 rounded-full bg-[#2a2622]/90 px-3 py-1.5 backdrop-blur-sm">
-          <span className="text-1xl font-semibold tracking-[0.14em] text-gold/70 uppercase">
+          <span className="text-1xl font-numeric font-semibold tracking-[0.14em] text-gold/70 uppercase tabular-nums">
             $
           </span>
-          <span className="text-sm font-semibold text-[#F2EDE5]">
+          <span className="font-numeric text-sm font-semibold text-[#F2EDE5] tabular-nums">
             {service.price.toLocaleString("en-US")}
           </span>
         </span>

@@ -256,7 +256,7 @@ export function CustomerOverview() {
                       <Icon className="size-[1.15rem]" />
                     </span>
                   </div>
-                  <p className="mt-4 font-display text-[2rem] leading-none font-semibold text-foreground tabular-nums">
+                  <p className="mt-4 font-numeric text-[2rem] leading-none font-semibold text-foreground tabular-nums">
                     {counts[card.key]}
                   </p>
                 </article>

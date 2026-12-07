@@ -9,6 +9,7 @@
     --font-display: var(--font-cormorant);
     --font-serif: var(--font-cormorant);
     --font-sans: var(--font-sans);
+    --font-numeric: var(--font-mono);
     --color-gold: var(--gold);
     --color-gold-strong: var(--gold-strong);
     --color-nav: var(--nav);

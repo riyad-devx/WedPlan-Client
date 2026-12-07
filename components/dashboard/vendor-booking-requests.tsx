@@ -397,7 +397,7 @@ export function VendorBookingRequests() {
                 {item.label}
                 <span
                   className={cn(
-                    "rounded-full px-1.5 py-0.5 text-[0.56rem] tabular-nums",
+                    "rounded-full px-1.5 py-0.5 font-numeric text-[0.56rem] tabular-nums",
                     active
                       ? "bg-gold/20 text-gold-strong"
                       : "bg-muted text-muted-foreground"

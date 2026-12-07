@@ -712,7 +712,7 @@ export function VendorServices() {
                     <p className="mt-1 text-[0.62rem] font-semibold tracking-[0.14em] text-gold-strong uppercase">
                       {service.category}
                     </p>
-                    <p className="mt-2 text-sm font-semibold text-foreground">
+                    <p className="mt-2 font-numeric text-sm font-semibold text-foreground tabular-nums">
                       {formatPrice(service.price)}
                     </p>
                   </div>

@@ -108,7 +108,7 @@ export default async function ServiceDetailPage({
                 <span className="text-[0.6rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
                   Starting Package
                 </span>
-                <span className="mt-1.5 font-display text-[1.8rem] leading-none font-semibold text-[#722F37] dark:text-[#EFC8CD]">
+                <span className="mt-1.5 font-numeric text-[1.8rem] leading-none font-semibold text-[#722F37] tabular-nums dark:text-[#EFC8CD]">
                   ${service.price.toLocaleString("en-US")}
                 </span>
               </div>
