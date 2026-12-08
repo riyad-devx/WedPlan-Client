@@ -1,10 +1,11 @@
-import { PagePlaceholder } from "@/components/dashboard/page-placeholder"
+import type { Metadata } from "next"
 
-export default function TransactionsPage() {
-  return (
-    <PagePlaceholder
-      title="Transactions"
-      description="Monitor payments and subscription transactions."
-    />
-  )
+import { AdminTransactions } from "@/components/dashboard/admin-transactions"
+
+export const metadata: Metadata = {
+  title: "Transactions | WedPlan",
+}
+
+export default function ManageTransactionsPage() {
+  return <AdminTransactions />
 }

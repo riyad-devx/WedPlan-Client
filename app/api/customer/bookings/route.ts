@@ -2,6 +2,7 @@ import { headers } from "next/headers"
 import { NextResponse } from "next/server"
 
 import { auth } from "@/lib/auth"
+import { getUserById } from "@/lib/users-server"
 import { listCustomerBookings } from "@/lib/bookings-server"
 import type { BookingListResponse } from "@/lib/types/booking"
 
@@ -14,14 +15,23 @@ export async function GET() {
   if (!session) {
     return NextResponse.json(
       { error: "Please sign in to view your bookings." },
-      { status: 401 },
+      { status: 401 }
     )
   }
 
   if (session.user.role !== "customer") {
     return NextResponse.json(
       { error: "Only customer accounts can view these bookings." },
-      { status: 403 },
+      { status: 403 }
+    )
+  }
+
+  const user = await getUserById(session.user.id)
+
+  if (user?.isBlocked) {
+    return NextResponse.json(
+      { error: "This account has been blocked. Please contact support." },
+      { status: 403 }
     )
   }
 

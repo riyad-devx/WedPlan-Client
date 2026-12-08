@@ -2,6 +2,7 @@ import { headers } from "next/headers"
 import { NextResponse } from "next/server"
 
 import { auth } from "@/lib/auth"
+import { getUserById } from "@/lib/users-server"
 import {
   cancelCustomerBooking,
   getCustomerBooking,
@@ -22,7 +23,7 @@ async function requireCustomer() {
     return {
       error: NextResponse.json(
         { error: "Please sign in to view your bookings." },
-        { status: 401 },
+        { status: 401 }
       ),
     }
   }
@@ -31,7 +32,18 @@ async function requireCustomer() {
     return {
       error: NextResponse.json(
         { error: "Only customer accounts can manage bookings." },
-        { status: 403 },
+        { status: 403 }
+      ),
+    }
+  }
+
+  const user = await getUserById(session.user.id)
+
+  if (user?.isBlocked) {
+    return {
+      error: NextResponse.json(
+        { error: "This account has been blocked. Please contact support." },
+        { status: 403 }
       ),
     }
   }
@@ -52,7 +64,7 @@ export async function GET(_request: Request, context: RouteContext) {
   if (!booking) {
     return NextResponse.json(
       { error: "This booking could not be found." },
-      { status: 404 },
+      { status: 404 }
     )
   }
 
@@ -75,13 +87,13 @@ export async function PATCH(_request: Request, context: RouteContext) {
     if (result.reason === "not-found") {
       return NextResponse.json(
         { error: "This booking could not be found." },
-        { status: 404 },
+        { status: 404 }
       )
     }
 
     return NextResponse.json(
       { error: "Only pending bookings can be cancelled." },
-      { status: 409 },
+      { status: 409 }
     )
   }
 

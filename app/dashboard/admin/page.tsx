@@ -1,11 +1,11 @@
-import React from "react"
+import type { Metadata } from "next"
 
-const AdminDashboardPage = () => {
-  return (
-    <div>
-      <h2>Admin Dashboard</h2>
-    </div>
-  )
+import { AdminOverview } from "@/components/dashboard/admin-overview"
+
+export const metadata: Metadata = {
+  title: "Admin Overview | WedPlan",
 }
 
-export default AdminDashboardPage
+export default function AdminOverviewPage() {
+  return <AdminOverview />
+}

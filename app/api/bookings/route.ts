@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb"
 import { NextResponse } from "next/server"
 
 import { auth, db } from "@/lib/auth"
+import { getUserById } from "@/lib/users-server"
 import type { ServiceDocument } from "@/lib/services"
 
 export const runtime = "nodejs"
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
   if (!session) {
     return NextResponse.json(
       { error: "Please sign in to request a booking." },
-      { status: 401 },
+      { status: 401 }
     )
   }
 
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json(
       { error: "The booking request could not be read." },
-      { status: 400 },
+      { status: 400 }
     )
   }
 
@@ -61,7 +62,7 @@ export async function POST(request: Request) {
   if (!ObjectId.isValid(serviceId)) {
     return NextResponse.json(
       { error: "This service link is invalid." },
-      { status: 400 },
+      { status: 400 }
     )
   }
 
@@ -72,28 +73,37 @@ export async function POST(request: Request) {
   if (!service) {
     return NextResponse.json(
       { error: "This service could not be found." },
-      { status: 404 },
+      { status: 404 }
     )
   }
 
   if (service.status !== "approved" || !service.isActive) {
     return NextResponse.json(
       { error: "This service is not available for booking." },
-      { status: 409 },
+      { status: 409 }
     )
   }
 
   if (session.user.role === "admin") {
     return NextResponse.json(
       { error: "Admins cannot submit customer booking requests." },
-      { status: 403 },
+      { status: 403 }
+    )
+  }
+
+  const user = await getUserById(session.user.id)
+
+  if (user?.isBlocked) {
+    return NextResponse.json(
+      { error: "This account has been blocked. Please contact support." },
+      { status: 403 }
     )
   }
 
   if (service.vendorId === session.user.id) {
     return NextResponse.json(
       { error: "You cannot book your own service." },
-      { status: 403 },
+      { status: 403 }
     )
   }
 
@@ -104,7 +114,7 @@ export async function POST(request: Request) {
   if (!eventDate) {
     return NextResponse.json(
       { error: "Choose a valid event date." },
-      { status: 400 },
+      { status: 400 }
     )
   }
 
@@ -114,7 +124,7 @@ export async function POST(request: Request) {
   if (eventDate < today) {
     return NextResponse.json(
       { error: "The event date must be today or later." },
-      { status: 400 },
+      { status: 400 }
     )
   }
 
@@ -126,7 +136,7 @@ export async function POST(request: Request) {
   if (eventLocation.length < 2) {
     return NextResponse.json(
       { error: "Enter the event location or venue." },
-      { status: 400 },
+      { status: 400 }
     )
   }
 
@@ -135,7 +145,7 @@ export async function POST(request: Request) {
       {
         error: `Keep the event location under ${MAX_LOCATION_LENGTH} characters.`,
       },
-      { status: 400 },
+      { status: 400 }
     )
   }
 
@@ -145,7 +155,7 @@ export async function POST(request: Request) {
   if (message.length > MAX_MESSAGE_LENGTH) {
     return NextResponse.json(
       { error: `Keep the message under ${MAX_MESSAGE_LENGTH} characters.` },
-      { status: 400 },
+      { status: 400 }
     )
   }
 
@@ -174,6 +184,6 @@ export async function POST(request: Request) {
 
   return NextResponse.json(
     { booking: { id: result.insertedId.toString(), ...booking } },
-    { status: 201 },
+    { status: 201 }
   )
 }
