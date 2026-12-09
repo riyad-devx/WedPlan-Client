@@ -9,21 +9,21 @@ import {
 
 import { ROUTES } from "@/components/navbar/nav-config"
 import { SiteLogo } from "@/components/navbar/site-logo"
+import { SERVICE_CATEGORIES } from "@/lib/services"
 import { cn } from "@/lib/utils"
 
 /**
- * No verified WedPlan contact details exist in this repository yet.
- * Add the real values here to render them. Empty values fall back to
- * the contact page rather than showing invented information.
+ * Demo contact details for the WedPlan footer. Replace these values with
+ * the real business contact information when it becomes available.
  */
 const CONTACT: {
   email: string
   phone: string
-  location: string
+  address: string
 } = {
-  email: "",
-  phone: "",
-  location: "",
+  email: "hello@wedplan.com",
+  phone: "+1 (555) 013-2026",
+  address: "42 Blossom Lane, Suite 210, New York, NY 10012",
 }
 
 /**
@@ -32,7 +32,6 @@ const CONTACT: {
  * with the real profile URL when it is available.
  */
 const SOCIAL_LINKS = [
-  { label: "Facebook", href: "https://www.facebook.com", icon: FacebookIcon },
   {
     label: "Instagram",
     href: "https://www.instagram.com",
@@ -43,15 +42,27 @@ const SOCIAL_LINKS = [
     href: "https://www.pinterest.com",
     icon: PinterestIcon,
   },
-  { label: "LinkedIn", href: "https://www.linkedin.com", icon: LinkedInIcon },
+  { label: "Facebook", href: "https://www.facebook.com", icon: FacebookIcon },
 ] as const
 
 const QUICK_LINKS = [
   { label: "Home", href: ROUTES.home },
   { label: "Browse Services", href: ROUTES.services },
-  { label: "About Us", href: "/about" },
-  { label: "Contact", href: "/contact" },
+  { label: "Sign In", href: ROUTES.signIn },
+  { label: "Create Account", href: ROUTES.signUp },
+  { label: "Dashboard", href: ROUTES.dashboard },
 ] as const
+
+function categoryHref(category: string) {
+  const params = new URLSearchParams({ category })
+
+  return `${ROUTES.services}?${params.toString()}`
+}
+
+const CATEGORY_LINKS = SERVICE_CATEGORIES.map((category) => ({
+  label: category,
+  href: categoryHref(category),
+}))
 
 type ContactItem = {
   label: string
@@ -64,22 +75,19 @@ function getContactItems(): ContactItem[] {
   return [
     {
       label: "Email",
-      value: CONTACT.email || "Send us a message",
-      href: CONTACT.email ? `mailto:${CONTACT.email}` : "/contact",
+      value: CONTACT.email,
+      href: `mailto:${CONTACT.email}`,
       icon: Mail,
     },
     {
       label: "Phone",
-      value: CONTACT.phone || "Request a callback",
-      href: CONTACT.phone
-        ? `tel:${CONTACT.phone.replace(/[^\d+]/g, "")}`
-        : "/contact",
+      value: CONTACT.phone,
+      href: `tel:${CONTACT.phone.replace(/[^\d+]/g, "")}`,
       icon: Phone,
     },
     {
-      label: "Location",
-      value: CONTACT.location || "Visit our contact page",
-      href: CONTACT.location ? undefined : "/contact",
+      label: "Address",
+      value: CONTACT.address,
       icon: MapPin,
     },
   ]
@@ -143,7 +151,7 @@ function ContactLink({ item }: { item: ContactItem }) {
         <span className="block text-[0.58rem] font-medium tracking-[0.22em] text-muted-foreground uppercase">
           {item.label}
         </span>
-        <span className="mt-0.5 block truncate text-sm text-foreground transition-colors duration-200 group-hover/contact:text-gold-strong">
+        <span className="mt-0.5 block text-sm break-words text-foreground transition-colors duration-200 group-hover/contact:text-gold-strong">
           {item.value}
         </span>
       </span>
@@ -245,9 +253,21 @@ export function Footer() {
           </FooterColumn>
         </div>
 
+        <div className="mt-12 border-t border-border/60 pt-10">
+          <FooterColumn title="Categories">
+            <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-4">
+              {CATEGORY_LINKS.map((category) => (
+                <li key={category.label}>
+                  <FooterLink href={category.href}>{category.label}</FooterLink>
+                </li>
+              ))}
+            </ul>
+          </FooterColumn>
+        </div>
+
         <div className="relative mt-12 flex flex-col gap-2 border-t border-border/70 pt-6 text-xs text-muted-foreground sm:mt-14 sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 WedPlan.</p>
-          <p>All rights reserved.</p>
+          <p>© 2026 WedPlan. All rights reserved.</p>
+          <p>Thoughtfully built for modern love stories.</p>
         </div>
       </div>
     </footer>
@@ -298,20 +318,6 @@ function PinterestIcon({ className }: { className?: string }) {
       className={cn(className)}
     >
       <path d="M12 2a10 10 0 0 0-3.64 19.31c-.09-.79-.17-2 .03-2.86.18-.78 1.16-4.95 1.16-4.95s-.3-.59-.3-1.47c0-1.38.8-2.41 1.8-2.41.85 0 1.26.64 1.26 1.4 0 .85-.54 2.13-.82 3.31-.23.99.5 1.8 1.48 1.8 1.78 0 3.15-1.88 3.15-4.59 0-2.4-1.72-4.08-4.18-4.08-2.85 0-4.52 2.14-4.52 4.35 0 .86.33 1.78.74 2.28.08.1.09.19.07.29-.08.32-.25 1-.28 1.14-.04.18-.15.22-.34.13-1.26-.59-2.05-2.43-2.05-3.91 0-3.18 2.31-6.1 6.66-6.1 3.5 0 6.22 2.49 6.22 5.82 0 3.47-2.19 6.27-5.23 6.27-1.02 0-1.98-.53-2.31-1.16l-.63 2.4c-.23.88-.85 1.98-1.27 2.65A10 10 0 1 0 12 2Z" />
-    </svg>
-  )
-}
-
-function LinkedInIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden
-      focusable="false"
-      className={cn(className)}
-    >
-      <path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3V9Zm7 0h3.8v1.7h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1V21h-4v-5.4c0-1.3-.02-2.97-1.81-2.97-1.81 0-2.09 1.41-2.09 2.87V21h-4V9Z" />
     </svg>
   )
 }

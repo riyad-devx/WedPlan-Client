@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   Ban,
   Check,
+  Copy,
   Crown,
   Eye,
   Inbox,
@@ -150,6 +151,7 @@ function UserRoleBadge({ role }: { role: AppRole }) {
 
 function UserPlanBadge({ plan }: { plan?: string | null }) {
   const isPremium = plan === "premium"
+  const isFree = plan === "free"
 
   return (
     <span
@@ -161,7 +163,7 @@ function UserPlanBadge({ plan }: { plan?: string | null }) {
       )}
     >
       {isPremium ? <Crown className="size-3" /> : null}
-      {isPremium ? "Premium" : "Free"}
+      {isPremium ? "Premium" : isFree ? "Free" : "Not set"}
     </span>
   )
 }
@@ -199,6 +201,12 @@ export function AdminUsers({
   const [detailsTarget, setDetailsTarget] = React.useState<UserRecord | null>(
     null
   )
+  const [detailsUser, setDetailsUser] = React.useState<UserRecord | null>(null)
+  const [detailsState, setDetailsState] = React.useState<LoadState>("loading")
+  const [detailsError, setDetailsError] = React.useState("")
+  const [isIdCopied, setIsIdCopied] = React.useState(false)
+  const detailsAbort = React.useRef<AbortController | null>(null)
+  const copyTimer = React.useRef<number | null>(null)
   const [actionTarget, setActionTarget] = React.useState<UserRecord | null>(
     null
   )
@@ -282,6 +290,106 @@ export function AdminUsers({
     }
   }
 
+  React.useEffect(() => {
+    return () => {
+      if (copyTimer.current !== null) {
+        window.clearTimeout(copyTimer.current)
+      }
+    }
+  }, [])
+
+  function openDetails(user: UserRecord) {
+    detailsAbort.current?.abort()
+    const controller = new AbortController()
+    detailsAbort.current = controller
+
+    setDetailsTarget(user)
+    setDetailsUser(null)
+    setDetailsState("loading")
+    setDetailsError("")
+    setIsIdCopied(false)
+
+    fetch(apiUrl(`/api/admin/users/${encodeURIComponent(user.id)}`), {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const payload = (await response.json().catch(() => null)) as {
+          user?: UserRecord
+          error?: string
+          message?: string
+        } | null
+
+        if (!response.ok || !payload?.user) {
+          throw new Error(
+            payload?.error ??
+              payload?.message ??
+              "We could not load this account. Please try again."
+          )
+        }
+
+        return payload.user
+      })
+      .then((record) => {
+        if (controller.signal.aborted) {
+          return
+        }
+
+        setDetailsUser(record)
+        setDetailsState("success")
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) {
+          return
+        }
+
+        setDetailsError(
+          error instanceof Error
+            ? error.message
+            : "We could not load this account. Please try again."
+        )
+        setDetailsState("error")
+      })
+  }
+
+  function closeDetails() {
+    detailsAbort.current?.abort()
+    detailsAbort.current = null
+
+    if (copyTimer.current !== null) {
+      window.clearTimeout(copyTimer.current)
+      copyTimer.current = null
+    }
+
+    setDetailsTarget(null)
+    setDetailsUser(null)
+    setDetailsState("loading")
+    setDetailsError("")
+    setIsIdCopied(false)
+  }
+
+  async function copyAccountId(id: string) {
+    try {
+      await navigator.clipboard.writeText(id)
+      setIsIdCopied(true)
+
+      if (copyTimer.current !== null) {
+        window.clearTimeout(copyTimer.current)
+      }
+
+      copyTimer.current = window.setTimeout(() => {
+        setIsIdCopied(false)
+        copyTimer.current = null
+      }, 2000)
+    } catch {
+      toast({
+        variant: "error",
+        title: "Could not copy",
+        description: "Copy the account ID manually from the field.",
+      })
+    }
+  }
+
   async function toggleBlock(user: UserRecord) {
     const action = user.isBlocked ? "unblock" : "block"
     setIsUpdating(true)
@@ -310,7 +418,7 @@ export function AdminUsers({
       setUsers(await loadUsers())
       setState("success")
       setActionTarget(null)
-      setDetailsTarget(null)
+      closeDetails()
 
       toast({
         variant: "success",
@@ -356,7 +464,7 @@ export function AdminUsers({
     return users.filter((user) => user.role === roleFilter)
   }, [users, roleFilter])
 
-  const detailsData = detailsTarget
+  const detailsData = detailsUser ?? detailsTarget
 
   return (
     <section>
@@ -493,9 +601,7 @@ export function AdminUsers({
 
                     <div className="flex flex-wrap items-center gap-2">
                       <UserRoleBadge role={user.role} />
-                      <UserPlanBadge
-                        plan={user.subscriptionPlan ?? user.plan}
-                      />
+                      <UserPlanBadge plan={user.plan} />
                     </div>
 
                     <p className="text-xs text-muted-foreground">
@@ -506,7 +612,7 @@ export function AdminUsers({
                   <div className="flex shrink-0 flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
                     <button
                       type="button"
-                      onClick={() => setDetailsTarget(user)}
+                      onClick={() => openDetails(user)}
                       className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border bg-background/70 px-4 text-[0.62rem] font-semibold tracking-[0.14em] text-foreground uppercase transition-all duration-200 outline-none hover:border-gold/50 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-gold/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
                       <Eye className="size-3.5" />
@@ -548,7 +654,7 @@ export function AdminUsers({
         open={detailsTarget !== null}
         onOpenChange={(open) => {
           if (!open) {
-            setDetailsTarget(null)
+            closeDetails()
           }
         }}
       >
@@ -572,16 +678,39 @@ export function AdminUsers({
               </Dialog.Close>
             </div>
 
-            {detailsData ? (
+            {detailsState === "loading" ? (
+              <div className="mt-5 flex items-center gap-3 rounded-2xl border border-border/70 bg-background/60 p-4 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin text-gold-strong" />
+                Loading account details from the database...
+              </div>
+            ) : null}
+
+            {detailsState === "error" ? (
+              <div className="mt-5 rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
+                <p className="text-sm text-destructive">{detailsError}</p>
+                {detailsTarget ? (
+                  <button
+                    type="button"
+                    onClick={() => openDetails(detailsTarget)}
+                    className="mt-3 inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-border bg-background/70 px-4 text-[0.62rem] font-semibold tracking-[0.14em] text-foreground uppercase transition-colors duration-200 outline-none hover:border-gold/50 focus-visible:ring-2 focus-visible:ring-gold/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  >
+                    <RefreshCw className="size-3.5" />
+                    Try again
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
+            {detailsState === "success" && detailsUser ? (
               <div className="mt-5 space-y-5">
                 <div className="flex items-center gap-3 rounded-2xl border border-border/70 bg-background/60 p-4">
-                  <UserAvatar user={detailsData} />
+                  <UserAvatar user={detailsUser} />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-foreground">
-                      {detailsData.name || detailsData.email || "Unknown user"}
+                      {detailsUser.name || detailsUser.email || "Unknown user"}
                     </p>
                     <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {detailsData.email || "No email shared"}
+                      {detailsUser.email || "No email shared"}
                     </p>
                   </div>
                 </div>
@@ -592,7 +721,7 @@ export function AdminUsers({
                       Role
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <UserRoleBadge role={detailsData.role} />
+                      <UserRoleBadge role={detailsUser.role} />
                     </div>
                   </div>
                   <div className="rounded-xl border border-border/70 bg-background/60 p-3.5">
@@ -600,9 +729,7 @@ export function AdminUsers({
                       Plan
                     </p>
                     <div className="mt-2">
-                      <UserPlanBadge
-                        plan={detailsData.subscriptionPlan ?? detailsData.plan}
-                      />
+                      <UserPlanBadge plan={detailsUser.plan} />
                     </div>
                   </div>
                   <div className="rounded-xl border border-border/70 bg-background/60 p-3.5">
@@ -611,7 +738,7 @@ export function AdminUsers({
                     </p>
                     <div className="mt-2">
                       <UserStatusBadge
-                        status={detailsData.isBlocked ? "blocked" : "active"}
+                        status={detailsUser.isBlocked ? "blocked" : "active"}
                       />
                     </div>
                   </div>
@@ -619,9 +746,29 @@ export function AdminUsers({
                     <p className="text-[0.58rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
                       Account ID
                     </p>
-                    <p className="mt-2 font-mono text-xs break-all text-foreground">
-                      {detailsData.id}
-                    </p>
+                    <div className="mt-2 flex items-start gap-2">
+                      <p className="min-w-0 flex-1 font-mono text-xs break-all text-foreground">
+                        {detailsUser.id}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void copyAccountId(detailsUser.id)}
+                        aria-label={
+                          isIdCopied ? "Account ID copied" : "Copy account ID"
+                        }
+                        title="Copy account ID"
+                        className="grid size-7 shrink-0 place-items-center rounded-md border border-border/70 bg-background/70 text-muted-foreground transition-colors duration-200 outline-none hover:border-gold/50 hover:text-gold-strong focus-visible:ring-2 focus-visible:ring-gold/50 focus-visible:outline-none"
+                      >
+                        {isIdCopied ? (
+                          <Check className="size-3.5" />
+                        ) : (
+                          <Copy className="size-3.5" />
+                        )}
+                      </button>
+                    </div>
+                    <span role="status" aria-live="polite" className="sr-only">
+                      {isIdCopied ? "Account ID copied" : ""}
+                    </span>
                   </div>
                 </div>
               </div>

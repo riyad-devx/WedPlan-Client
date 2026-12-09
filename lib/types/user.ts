@@ -13,9 +13,8 @@ export type UserRecord = {
   role: AppRole
   isBlocked: boolean
   businessName?: string | null
-  plan?: string | null
-  subscriptionPlan?: string | null
-  subscriptionExpiresAt?: string | null
+  /** Database `user.plan` value; null when the account has no plan field. */
+  plan: "free" | "premium" | null
   createdAt: string
 }
 

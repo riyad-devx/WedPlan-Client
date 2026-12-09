@@ -28,6 +28,11 @@ export const CUSTOMER_NAV_LINK = {
   label: "My Bookings",
 } as const
 
+export const ADMIN_NAV_LINK = {
+  href: APP_HOME.admin,
+  label: "Admin Panel",
+} as const
+
 /** Role-appropriate dashboard landing page. */
 export function dashboardRouteForRole(role?: string | null) {
   return isAppRole(role) ? APP_HOME[role] : APP_HOME.customer

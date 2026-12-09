@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 
 import { cn } from "@/lib/utils"
 import {
+  ADMIN_NAV_LINK,
   CUSTOMER_NAV_LINK,
   isActivePath,
   NAV_LINKS,
@@ -24,11 +25,13 @@ export function NavLinks({
 }) {
   const pathname = usePathname()
   const links =
-    role === "vendor"
-      ? [...NAV_LINKS, VENDOR_NAV_LINK]
-      : role === "customer"
-        ? [...NAV_LINKS, CUSTOMER_NAV_LINK]
-        : NAV_LINKS
+    role === "admin"
+      ? [...NAV_LINKS, ADMIN_NAV_LINK]
+      : role === "vendor"
+        ? [...NAV_LINKS, VENDOR_NAV_LINK]
+        : role === "customer"
+          ? [...NAV_LINKS, CUSTOMER_NAV_LINK]
+          : NAV_LINKS
 
   return (
     <nav aria-label="Main" className={cn("flex items-center", className)}>

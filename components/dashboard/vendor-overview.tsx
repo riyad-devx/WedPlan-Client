@@ -483,14 +483,6 @@ export function VendorOverview() {
             Your services, booking requests, and subscription at a glance.
           </p>
         </div>
-
-        <Link
-          href="/dashboard/vendor/add-service"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#722F37] px-5 text-[0.64rem] font-semibold tracking-[0.16em] text-[#F7EFE2] uppercase transition-colors duration-200 outline-none hover:bg-[#5E2630] focus-visible:ring-2 focus-visible:ring-[#722F37]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
-          <Plus className="size-4" />
-          Add New Service
-        </Link>
       </header>
 
       {state === "loading" ? (
