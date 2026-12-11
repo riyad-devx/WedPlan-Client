@@ -6,6 +6,7 @@ import { ArrowLeft, Lock, MapPin } from "lucide-react"
 
 import { BookingForm } from "@/components/services/booking-form"
 import { ServiceGallery } from "@/components/services/service-gallery"
+import { SafeImage } from "@/components/ui/safe-image"
 import { auth } from "@/lib/auth"
 import { getServiceById } from "@/lib/services-server"
 
@@ -128,25 +129,20 @@ export default async function ServiceDetailPage({
                 </h2>
 
                 <div className="mt-4 flex items-start gap-4 rounded-xl border border-border/70 bg-background/60 p-4">
-                  {service.vendorImage ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={service.vendorImage}
-                      alt=""
-                      className="size-12 shrink-0 rounded-full border border-border object-cover"
-                    />
-                  ) : (
-                    <span className="grid size-12 shrink-0 place-items-center rounded-full border border-border bg-muted text-xs font-semibold text-muted-foreground">
-                      {initialsOf(service.vendorName)}
-                    </span>
-                  )}
+                  <SafeImage
+                    src={service.vendorImage}
+                    alt=""
+                    className="size-12 shrink-0 rounded-full border border-border object-cover"
+                    fallback={
+                      <span className="grid size-12 shrink-0 place-items-center rounded-full border border-border bg-muted text-xs font-semibold text-muted-foreground">
+                        {initialsOf(service.vendorName)}
+                      </span>
+                    }
+                  />
 
                   <div className="min-w-0">
                     <p className="truncate text-base font-semibold text-foreground">
                       {service.vendorName}
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {service.vendorEmail}
                     </p>
                     <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                       Offers {service.category.toLowerCase()} services for

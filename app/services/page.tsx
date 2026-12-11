@@ -13,7 +13,7 @@ import { ServiceSearch } from "@/components/services/service-search"
 import { apiUrl } from "@/lib/config/api"
 import { SERVICE_CATEGORIES } from "@/lib/services"
 import type { ServiceCategory } from "@/lib/services"
-import type { Service } from "@/lib/types/service"
+import type { PublicService } from "@/lib/types/service"
 
 type LoadState = "idle" | "loading" | "error" | "success"
 
@@ -69,7 +69,7 @@ function BrowseServicesView({
 }: {
   initialCategories: ServiceCategory[]
 }) {
-  const [services, setServices] = React.useState<Service[]>([])
+  const [services, setServices] = React.useState<PublicService[]>([])
   const [state, setState] = React.useState<LoadState>("loading")
   const [error, setError] = React.useState("")
   const [search, setSearch] = React.useState("")
@@ -77,9 +77,19 @@ function BrowseServicesView({
     React.useState<ServiceCategory[]>(initialCategories)
   const [location, setLocation] = React.useState("")
   const [sort, setSort] = React.useState<ServiceSortValue>("featured")
+  const resultsRef = React.useRef<HTMLDivElement>(null)
+
+  // Filtering happens live as the user types; submitting the form takes them
+  // to the results and moves focus there for keyboard and screen readers.
+  function handleSearchSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+    resultsRef.current?.focus({ preventScroll: true })
+  }
 
   const loadServices = React.useCallback(
-    async (signal?: AbortSignal): Promise<Service[]> => {
+    async (signal?: AbortSignal): Promise<PublicService[]> => {
       const response = await fetch(apiUrl("/api/services"), {
         cache: "no-store",
         signal,
@@ -89,7 +99,9 @@ function BrowseServicesView({
         throw new Error("Failed to load services")
       }
 
-      const payload = (await response.json()) as { services?: Service[] }
+      const payload = (await response.json()) as {
+        services?: PublicService[]
+      }
       return payload.services ?? []
     },
     []
@@ -156,13 +168,6 @@ function BrowseServicesView({
         return b.price - a.price
       }
 
-      const aPremium = a.plan === "premium" ? 1 : 0
-      const bPremium = b.plan === "premium" ? 1 : 0
-
-      if (aPremium !== bPremium) {
-        return bPremium - aPremium
-      }
-
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     })
 
@@ -216,7 +221,7 @@ function BrowseServicesView({
 
           <div className="mt-10">
             <form
-              onSubmit={(event) => event.preventDefault()}
+              onSubmit={handleSearchSubmit}
               className="rounded-[2rem] border border-border/70 bg-card/80 p-3 shadow-[0_18px_50px_-36px_rgba(42,38,34,0.45)] sm:p-4"
             >
               <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
@@ -280,6 +285,12 @@ function BrowseServicesView({
             </div>
           ) : null}
 
+          <div
+            ref={resultsRef}
+            id="service-results"
+            tabIndex={-1}
+            className="scroll-mt-24 outline-none"
+          >
           {state === "loading" ? (
             <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {[0, 1, 2, 3, 4, 5].map((index) => (
@@ -324,6 +335,7 @@ function BrowseServicesView({
               />
             </div>
           ) : null}
+          </div>
         </div>
       </section>
     </main>

@@ -3,20 +3,25 @@ import { NextResponse } from "next/server"
 
 import { auth, db } from "@/lib/auth"
 import { FREE_SERVICE_LIMIT, normalizeVendorPlan } from "@/lib/plans"
+import { rateLimit } from "@/lib/rate-limit"
 import {
   ACTIVE_SERVICE_STATUSES,
   validateServiceInput,
   type ServiceDocument,
 } from "@/lib/services"
 import { listApprovedServices } from "@/lib/services-server"
-import type { ServiceListResponse } from "@/lib/types/service"
+import type { PublicServiceListResponse } from "@/lib/types/service"
+import { getUserById } from "@/lib/users-server"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
+const SERVICE_CREATE_LIMIT = 10
+const SERVICE_CREATE_WINDOW_MS = 60 * 60 * 1000
+
 export async function GET() {
   const services = await listApprovedServices()
-  const response: ServiceListResponse = { services }
+  const response: PublicServiceListResponse = { services }
 
   return NextResponse.json(response)
 }
@@ -35,6 +40,36 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Only vendor accounts can publish services." },
       { status: 403 }
+    )
+  }
+
+  const user = await getUserById(session.user.id)
+
+  if (!user) {
+    return NextResponse.json(
+      { error: "Your account could not be found. Please sign in again." },
+      { status: 401 }
+    )
+  }
+
+  if (user.isBlocked) {
+    return NextResponse.json(
+      { error: "This account has been blocked. Please contact support." },
+      { status: 403 }
+    )
+  }
+
+  // Service creation can be repeated, so it is limited per vendor account.
+  const limit = rateLimit(
+    `service-create:${session.user.id}`,
+    SERVICE_CREATE_LIMIT,
+    SERVICE_CREATE_WINDOW_MS
+  )
+
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Too many new services. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfter) } }
     )
   }
 

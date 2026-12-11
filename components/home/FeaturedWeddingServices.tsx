@@ -2,14 +2,14 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowRight } from "lucide-react"
+import { AlertCircle, ArrowRight, RefreshCw } from "lucide-react"
 import { motion, MotionConfig } from "motion/react"
 
 import { ROUTES } from "@/components/navbar/nav-config"
 import { ServiceCard } from "@/components/services/service-card"
 import { ServiceCardSkeleton } from "@/components/services/service-card-skeleton"
 import { apiUrl } from "@/lib/config/api"
-import type { Service } from "@/lib/types/service"
+import type { PublicService } from "@/lib/types/service"
 
 const FEATURED_COUNT = 6
 
@@ -32,8 +32,9 @@ const cardVariants = {
 type LoadState = "loading" | "error" | "success"
 
 export function FeaturedWeddingServices({ className }: { className?: string }) {
-  const [services, setServices] = React.useState<Service[]>([])
+  const [services, setServices] = React.useState<PublicService[]>([])
   const [state, setState] = React.useState<LoadState>("loading")
+  const [reloadKey, setReloadKey] = React.useState(0)
 
   React.useEffect(() => {
     let active = true
@@ -48,27 +49,15 @@ export function FeaturedWeddingServices({ className }: { className?: string }) {
           throw new Error("Unable to load services")
         }
 
-        const payload = (await response.json()) as { services?: Service[] }
+        const payload = (await response.json()) as {
+          services?: PublicService[]
+        }
 
-        // The public API already filters, but keep the guard so pending,
-        // rejected, or inactive listings can never reach the homepage.
-        const approved = (payload.services ?? []).filter(
-          (service) =>
-            service.status === "approved" && service.isActive === true
-        )
-
-        approved.sort((a, b) => {
-          const premiumDelta =
-            Number(b.plan === "premium") - Number(a.plan === "premium")
-
-          if (premiumDelta !== 0) {
-            return premiumDelta
-          }
-
-          return (
+        // The public API only returns approved and active listings.
+        const approved = [...(payload.services ?? [])].sort(
+          (a, b) =>
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          )
-        })
+        )
 
         if (!active) {
           return
@@ -88,9 +77,9 @@ export function FeaturedWeddingServices({ className }: { className?: string }) {
     return () => {
       active = false
     }
-  }, [])
+  }, [reloadKey])
 
-  if (state === "error" || (state === "success" && services.length === 0)) {
+  if (state === "success" && services.length === 0) {
     return null
   }
 
@@ -152,19 +141,41 @@ export function FeaturedWeddingServices({ className }: { className?: string }) {
             viewport={{ once: true, amount: 0.1 }}
             className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
           >
-            {state === "loading"
-              ? Array.from({ length: FEATURED_COUNT }, (_, index) => (
-                  <ServiceCardSkeleton key={index} />
-                ))
-              : services.map((service) => (
-                  <motion.div
-                    key={service.id}
-                    variants={cardVariants}
-                    className="h-full"
-                  >
-                    <ServiceCard service={service} />
-                  </motion.div>
-                ))}
+            {state === "loading" ? (
+              Array.from({ length: FEATURED_COUNT }, (_, index) => (
+                <ServiceCardSkeleton key={index} />
+              ))
+            ) : state === "error" ? (
+              <div className="col-span-full rounded-3xl border border-destructive/30 bg-destructive/5 px-6 py-16 text-center">
+                <span className="mx-auto grid size-14 place-items-center rounded-full border border-destructive/30 bg-destructive/10 text-destructive">
+                  <AlertCircle className="size-6" />
+                </span>
+                <h2 className="mt-5 font-heading text-2xl font-semibold text-foreground">
+                  We couldn&apos;t load featured services
+                </h2>
+                <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+                  The featured services could not be loaded right now.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setReloadKey((key) => key + 1)}
+                  className="mt-6 inline-flex h-11 items-center justify-center rounded-xl border border-border bg-background/70 px-6 text-[0.66rem] font-semibold tracking-[0.16em] text-foreground uppercase transition-all duration-200 outline-none hover:border-gold/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-gold/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  <RefreshCw aria-hidden className="size-4" />
+                  Try again
+                </button>
+              </div>
+            ) : (
+              services.map((service) => (
+                <motion.div
+                  key={service.id}
+                  variants={cardVariants}
+                  className="h-full"
+                >
+                  <ServiceCard service={service} />
+                </motion.div>
+              ))
+            )}
           </motion.div>
         </div>
       </section>

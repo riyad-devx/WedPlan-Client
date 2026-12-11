@@ -3,7 +3,7 @@ import type { WithId } from "mongodb"
 
 import { db } from "./db"
 import type { ServiceDocument } from "./services"
-import type { Service } from "./types/service"
+import type { PublicService, Service } from "./types/service"
 
 type VendorDocument = {
   name?: string | null
@@ -55,8 +55,30 @@ async function findVendors(vendorIds: string[]) {
   )
 }
 
+/**
+ * Strips internal fields (vendor email, status, plan, active flag) before a
+ * service leaves the server through the public API.
+ */
+export function toPublicService(service: Service): PublicService {
+  return {
+    id: service.id,
+    title: service.title,
+    category: service.category,
+    description: service.description,
+    price: service.price,
+    location: service.location,
+    images: service.images,
+    coverImage: service.coverImage,
+    vendorId: service.vendorId,
+    vendorName: service.vendorName,
+    vendorImage: service.vendorImage,
+    createdAt: service.createdAt,
+    updatedAt: service.updatedAt,
+  }
+}
+
 /** Every approved, active service, newest first. */
-export async function listApprovedServices(): Promise<Service[]> {
+export async function listApprovedServices(): Promise<PublicService[]> {
   const services = await db
     .collection<ServiceDocument>("services")
     .find({ status: "approved", isActive: true })
@@ -72,9 +94,11 @@ export async function listApprovedServices(): Promise<Service[]> {
   ])
 
   return services.map((service) =>
-    mapServiceDocument(
-      service,
-      service.vendorId ? vendorsById.get(service.vendorId) ?? null : null,
+    toPublicService(
+      mapServiceDocument(
+        service,
+        service.vendorId ? vendorsById.get(service.vendorId) ?? null : null,
+      ),
     ),
   )
 }

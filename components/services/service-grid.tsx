@@ -1,12 +1,12 @@
 import { ServiceCard } from "./service-card"
-import type { Service } from "@/lib/types/service"
+import type { PublicService } from "@/lib/types/service"
 import { cn } from "@/lib/utils"
 
 export function ServiceGrid({
   services,
   className,
 }: {
-  services: Service[]
+  services: PublicService[]
   className?: string
 }) {
   if (services.length === 0) {

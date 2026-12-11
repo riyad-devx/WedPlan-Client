@@ -3,15 +3,16 @@
 import { ArrowRight, Heart, MapPin } from "lucide-react"
 
 import { useRouter } from "next/navigation"
+import { SafeImage } from "@/components/ui/safe-image"
 import { useSession } from "@/lib/auth-client"
-import type { Service } from "@/lib/types/service"
+import type { PublicService } from "@/lib/types/service"
 import { cn } from "@/lib/utils"
 
 export function ServiceCard({
   service,
   className,
 }: {
-  service: Service
+  service: PublicService
   className?: string
 }) {
   const { data: session, isPending } = useSession()
@@ -20,7 +21,6 @@ export function ServiceCard({
   const isOwner = Boolean(
     session?.user?.id && session.user.id === service.vendorId
   )
-  const isPremium = service.plan === "premium"
 
   function handleViewDetails() {
     if (isPending) {
@@ -56,28 +56,20 @@ export function ServiceCard({
       )}
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-        {service.coverImage ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={service.coverImage}
-            alt={service.title}
-            className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-          />
-        ) : (
-          <div className="grid size-full place-items-center bg-muted">
-            <Heart className="size-8 text-muted-foreground" />
-          </div>
-        )}
+        <SafeImage
+          src={service.coverImage}
+          alt={service.title}
+          className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+          fallback={
+            <div className="grid size-full place-items-center bg-muted">
+              <Heart className="size-8 text-muted-foreground" />
+            </div>
+          }
+        />
 
         <span className="absolute top-3 left-3 rounded-full border border-[#722F37]/30 bg-[#722F37]/10 px-3 py-1 text-[0.6rem] font-semibold tracking-[0.18em] text-[#722F37] uppercase backdrop-blur-md">
           {service.category}
         </span>
-
-        {isPremium ? (
-          <span className="absolute top-3 right-3 rounded-full bg-[#722F37] px-3 py-1 text-[0.6rem] font-semibold tracking-[0.16em] text-[#F7EFE2] uppercase">
-            Featured Partner
-          </span>
-        ) : null}
 
         <span className="absolute right-3 bottom-3 inline-flex items-baseline gap-1 rounded-full bg-[#2a2622]/90 px-3 py-1.5 backdrop-blur-sm">
           <span className="text-1xl font-numeric font-semibold tracking-[0.14em] text-gold/70 uppercase tabular-nums">
@@ -105,24 +97,22 @@ export function ServiceCard({
         </p>
 
         <div className="mt-auto flex items-center gap-2.5">
-          {service.vendorImage ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={service.vendorImage}
-              alt=""
-              className="size-10 rounded-full border border-border object-cover"
-            />
-          ) : (
-            <span className="grid size-10 shrink-0 place-items-center rounded-full border border-border bg-muted text-[0.65rem] font-semibold text-muted-foreground">
-              {vendorInitials}
-            </span>
-          )}
+          <SafeImage
+            src={service.vendorImage}
+            alt=""
+            className="size-10 rounded-full border border-border object-cover"
+            fallback={
+              <span className="grid size-10 shrink-0 place-items-center rounded-full border border-border bg-muted text-[0.65rem] font-semibold text-muted-foreground">
+                {vendorInitials}
+              </span>
+            }
+          />
           <div className="min-w-0">
             <p className="truncate text-xs font-medium text-foreground">
               {service.vendorName}
             </p>
             <p className="text-[0.62rem] tracking-[0.14em] text-muted-foreground uppercase">
-              {isPremium ? "Premium Vendor" : "Vendor"}
+              Vendor
             </p>
           </div>
         </div>
