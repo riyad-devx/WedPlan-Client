@@ -1,10 +1,17 @@
+import { headers } from "next/headers"
 import { NextResponse } from "next/server"
+
+import { auth } from "@/lib/auth"
+import { rateLimit } from "@/lib/rate-limit"
+import { getUserById } from "@/lib/users-server"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024
 const MAX_REQUEST_BYTES = MAX_FILE_BYTES + 1024 * 1024
+const UPLOAD_LIMIT = 10
+const UPLOAD_WINDOW_MS = 5 * 60 * 1000
 const ALLOWED_TYPES = new Set([
   "image/jpeg",
   "image/png",
@@ -64,6 +71,36 @@ type ImgBBResponse = {
 }
 
 export async function POST(request: Request) {
+  const session = await auth.api.getSession({ headers: await headers() })
+
+  if (!session) {
+    return fail("Please sign in to upload images.", 401)
+  }
+
+  const user = await getUserById(session.user.id)
+
+  if (!user) {
+    return fail("Please sign in to upload images.", 401)
+  }
+
+  if (user.isBlocked) {
+    return fail("This account has been blocked. Please contact support.", 403)
+  }
+
+  // Uploads hit ImgBB with a server-side key, so they are limited per account.
+  const limit = rateLimit(
+    `upload:${session.user.id}`,
+    UPLOAD_LIMIT,
+    UPLOAD_WINDOW_MS
+  )
+
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Too many uploads. Please try again in a few minutes." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfter) } }
+    )
+  }
+
   const apiKey = process.env.IMGBB_API_KEY
 
   if (!apiKey) {

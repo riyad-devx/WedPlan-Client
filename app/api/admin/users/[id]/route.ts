@@ -1,7 +1,9 @@
+import { ObjectId } from "mongodb"
 import { NextResponse } from "next/server"
 
 import { requireAdmin } from "@/lib/require-admin"
 import { API_BASE_URL } from "@/lib/config/api"
+import { getOrRefreshJwtToken } from "@/lib/core/server"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -23,10 +25,37 @@ export async function GET(request: Request, context: RouteContext) {
 
   const { id } = await context.params
 
-  const response = await fetch(`${API_BASE_URL}/admin/users/${id}`, {
-    headers: { cookie: request.headers.get("cookie") ?? "" },
-    cache: "no-store",
-  })
+  if (!ObjectId.isValid(id)) {
+    return NextResponse.json(
+      { error: "This user id is invalid." },
+      { status: 400 }
+    )
+  }
+
+  const jwt = await getOrRefreshJwtToken()
+
+  if (!jwt) {
+    return NextResponse.json(
+      { error: "Please sign in to continue." },
+      { status: 401 }
+    )
+  }
+
+  let response: Response
+  try {
+    response = await fetch(
+      `${API_BASE_URL}/admin/users/${encodeURIComponent(id)}`,
+      {
+        headers: { Authorization: `Bearer ${jwt}` },
+        cache: "no-store",
+      }
+    )
+  } catch {
+    return NextResponse.json(
+      { error: "The API server could not be reached. Please try again." },
+      { status: 502 }
+    )
+  }
 
   const data = await response.json().catch(() => null)
 
@@ -77,14 +106,41 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   const { id } = await context.params
 
-  const response = await fetch(`${API_BASE_URL}/admin/users/${id}/${action}`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      cookie: request.headers.get("cookie") ?? "",
-    },
-    cache: "no-store",
-  })
+  if (!ObjectId.isValid(id)) {
+    return NextResponse.json(
+      { error: "This user id is invalid." },
+      { status: 400 }
+    )
+  }
+
+  const jwt = await getOrRefreshJwtToken()
+
+  if (!jwt) {
+    return NextResponse.json(
+      { error: "Please sign in to continue." },
+      { status: 401 }
+    )
+  }
+
+  let response: Response
+  try {
+    response = await fetch(
+      `${API_BASE_URL}/admin/users/${encodeURIComponent(id)}/${action}`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${jwt}`,
+        },
+        cache: "no-store",
+      }
+    )
+  } catch {
+    return NextResponse.json(
+      { error: "The API server could not be reached. Please try again." },
+      { status: 502 }
+    )
+  }
 
   const data = await response.json().catch(() => null)
 

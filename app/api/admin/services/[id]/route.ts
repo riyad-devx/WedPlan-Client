@@ -1,7 +1,9 @@
+import { ObjectId } from "mongodb"
 import { NextResponse } from "next/server"
 
 import { requireAdmin } from "@/lib/require-admin"
 import { API_BASE_URL } from "@/lib/config/api"
+import { getOrRefreshJwtToken } from "@/lib/core/server"
 import {
   mapAdminServiceDocument,
   type AdminServiceDocument,
@@ -27,10 +29,37 @@ export async function GET(request: Request, context: RouteContext) {
 
   const { id } = await context.params
 
-  const response = await fetch(`${API_BASE_URL}/admin/services/${id}`, {
-    headers: { cookie: request.headers.get("cookie") ?? "" },
-    cache: "no-store",
-  })
+  if (!ObjectId.isValid(id)) {
+    return NextResponse.json(
+      { error: "This service id is invalid." },
+      { status: 400 }
+    )
+  }
+
+  const jwt = await getOrRefreshJwtToken()
+
+  if (!jwt) {
+    return NextResponse.json(
+      { error: "Please sign in to continue." },
+      { status: 401 }
+    )
+  }
+
+  let response: Response
+  try {
+    response = await fetch(
+      `${API_BASE_URL}/admin/services/${encodeURIComponent(id)}`,
+      {
+        headers: { Authorization: `Bearer ${jwt}` },
+        cache: "no-store",
+      }
+    )
+  } catch {
+    return NextResponse.json(
+      { error: "The API server could not be reached. Please try again." },
+      { status: 502 }
+    )
+  }
 
   const data = (await response.json().catch(() => null)) as {
     service?: AdminServiceDocument
@@ -77,6 +106,13 @@ export async function PATCH(request: Request, context: RouteContext) {
   const { id } = await context.params
   const action = payload.action
 
+  if (!ObjectId.isValid(id)) {
+    return NextResponse.json(
+      { error: "This service id is invalid." },
+      { status: 400 }
+    )
+  }
+
   if (action !== "review" && action !== "status") {
     return NextResponse.json(
       { error: "Only review or status actions are allowed." },
@@ -89,18 +125,35 @@ export async function PATCH(request: Request, context: RouteContext) {
       ? { status: payload.status }
       : { isActive: payload.isActive }
 
-  const response = await fetch(
-    `${API_BASE_URL}/admin/services/${id}/${action}`,
-    {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        cookie: request.headers.get("cookie") ?? "",
-      },
-      body: JSON.stringify(forwardedBody),
-      cache: "no-store",
-    }
-  )
+  const jwt = await getOrRefreshJwtToken()
+
+  if (!jwt) {
+    return NextResponse.json(
+      { error: "Please sign in to continue." },
+      { status: 401 }
+    )
+  }
+
+  let response: Response
+  try {
+    response = await fetch(
+      `${API_BASE_URL}/admin/services/${encodeURIComponent(id)}/${action}`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${jwt}`,
+        },
+        body: JSON.stringify(forwardedBody),
+        cache: "no-store",
+      }
+    )
+  } catch {
+    return NextResponse.json(
+      { error: "The API server could not be reached. Please try again." },
+      { status: 502 }
+    )
+  }
 
   const data = (await response.json().catch(() => null)) as {
     message?: string
@@ -128,11 +181,38 @@ export async function DELETE(request: Request, context: RouteContext) {
 
   const { id } = await context.params
 
-  const response = await fetch(`${API_BASE_URL}/admin/services/${id}`, {
-    method: "DELETE",
-    headers: { cookie: request.headers.get("cookie") ?? "" },
-    cache: "no-store",
-  })
+  if (!ObjectId.isValid(id)) {
+    return NextResponse.json(
+      { error: "This service id is invalid." },
+      { status: 400 }
+    )
+  }
+
+  const jwt = await getOrRefreshJwtToken()
+
+  if (!jwt) {
+    return NextResponse.json(
+      { error: "Please sign in to continue." },
+      { status: 401 }
+    )
+  }
+
+  let response: Response
+  try {
+    response = await fetch(
+      `${API_BASE_URL}/admin/services/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${jwt}` },
+        cache: "no-store",
+      }
+    )
+  } catch {
+    return NextResponse.json(
+      { error: "The API server could not be reached. Please try again." },
+      { status: 502 }
+    )
+  }
 
   const data = (await response.json().catch(() => null)) as {
     message?: string

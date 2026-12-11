@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 
 import { requireAdmin } from "@/lib/require-admin"
 import { API_BASE_URL } from "@/lib/config/api"
+import { getOrRefreshJwtToken } from "@/lib/core/server"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -42,10 +43,27 @@ export async function GET(request: Request) {
     url.searchParams.set("limit", limit)
   }
 
-  const response = await fetch(url, {
-    headers: { cookie: request.headers.get("cookie") ?? "" },
-    cache: "no-store",
-  })
+  const jwt = await getOrRefreshJwtToken()
+
+  if (!jwt) {
+    return NextResponse.json(
+      { error: "Please sign in to continue." },
+      { status: 401 }
+    )
+  }
+
+  let response: Response
+  try {
+    response = await fetch(url, {
+      headers: { Authorization: `Bearer ${jwt}` },
+      cache: "no-store",
+    })
+  } catch {
+    return NextResponse.json(
+      { error: "The API server could not be reached. Please try again." },
+      { status: 502 }
+    )
+  }
 
   const data = await response.json().catch(() => null)
 
