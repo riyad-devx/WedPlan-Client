@@ -1,110 +1,274 @@
-<div align="center">
-
 # 💍 WedPlan
+### A Complete Wedding Planning & Vendor Marketplace Platform
 
-### Plan Your Perfect Wedding, All in One Place
+**Plan your perfect wedding. Discover trusted professionals. Manage every detail in one place.**
 
-A luxury wedding marketplace where couples discover trusted vendors,
-book unforgettable services and manage their big day with elegance.
-
-<br />
+WedPlan is a full-stack wedding planning platform that connects couples with professional wedding vendors through a curated marketplace. It provides dedicated dashboards, secure booking workflows, vendor management, and monthly premium subscriptions — all wrapped in an elegant, modern experience.
 
 <p align="center">
-  <img src="public/images/screenshots/homepage.png" alt="WedPlan homepage screenshot" width="100%" />
+  <img src="public/images/screenshots/homepage.png" alt="WedPlan Homepage" width="100%" />
 </p>
 
-<br />
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white" />
+  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" />
+  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white" />
+  <img src="https://img.shields.io/badge/Better_Auth-Secure_Authentication-B08D57" />
+  <img src="https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white" />
+  <img src="https://img.shields.io/badge/Stripe-Payments-635BFF?logo=stripe&logoColor=white" />
+</p>
 
-![Next.js](https://img.shields.io/badge/Next.js-16-0a0a0a?logo=next.js&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=0a0a0a)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?logo=tailwindcss&logoColor=white)
-![Better Auth](https://img.shields.io/badge/Better_Auth-b08d57)
-![MongoDB](https://img.shields.io/badge/MongoDB-47a248?logo=mongodb&logoColor=white)
-![Stripe](https://img.shields.io/badge/Stripe-635bff?logo=stripe&logoColor=white)
-
-<br />
-
-**[🌐 Live Website](https://wedplan-client-gilt.vercel.app)** ·
-**[⚙️ API Server](https://wedplan-server-weld.vercel.app)** ·
-**[💻 Client Repository](https://github.com/riyad-devx/WedPlan-Client)** ·
-**[🗄️ Server Repository](https://github.com/riyad-devx/WedPlan-Server)**
-
-</div>
+<p align="center">
+  <a href="https://wedplan-client-gilt.vercel.app"><strong>🌐 Live Website</strong></a> ·
+  <a href="https://wedplan-server-weld.vercel.app"><strong>⚙️ API Server</strong></a> ·
+  <a href="https://github.com/riyad-devx/WedPlan-Client"><strong>💻 Client Repository</strong></a> ·
+  <a href="https://github.com/riyad-devx/WedPlan-Server"><strong>🗄️ Server Repository</strong></a>
+</p>
 
 ---
 
-## ✨ Introduction
+## ✨ Overview
 
-**WedPlan** is a full-stack wedding planning platform with a warm, editorial
-Gold & Cream aesthetic. Couples browse an admin-curated marketplace of wedding
-professionals, explore rich service pages and send booking requests. Vendors
-manage their listings and appointments from a dedicated dashboard, while
-administrators oversee users, services and payments.
+WedPlan is designed to simplify the wedding planning experience by bringing customers, vendors, and administrators together on a single platform.
 
-The project is split into two repositories:
+The platform supports three distinct user roles, each with dedicated functionality and access control.
 
-| Repository | Responsibility |
-| --- | --- |
-| **WedPlan Client** (this repo) | Next.js App Router UI, Better Auth, Stripe subscription checkout, MongoDB data access |
-| **[WedPlan Server](https://github.com/riyad-devx/WedPlan-Server)** | Express API with JWT verification, role middleware, admin management and booking endpoints |
+- **Customers** can discover wedding services, explore vendor profiles, submit booking requests, and track their bookings.
+- **Vendors** can publish services, manage availability, respond to booking requests, and upgrade to a Premium subscription.
+- **Administrators** can manage users, review vendor services, control marketplace activity, and monitor transactions.
 
-## 🌐 Live Project
+The application follows a **separate client-server architecture**, keeping the frontend and backend in independently maintained repositories.
 
-| Service | URL |
-| --- | --- |
-| 💒 **Wedding Website** | https://wedplan-client-gilt.vercel.app |
-| ⚙️ **API Server** | https://wedplan-server-weld.vercel.app |
-| 💻 **Client Code** | https://github.com/riyad-devx/WedPlan-Client |
-| 🗄️ **Server Code** | https://github.com/riyad-devx/WedPlan-Server |
+## 🌟 Key Features
 
-## 🌟 Feature Highlights
+### 💒 Wedding Marketplace
+- Browse approved and active wedding services.
+- Search by service name, vendor, or keyword.
+- Filter services by category and location.
+- Sort services by price.
+- Explore detailed service pages with image galleries, pricing, and vendor information.
 
-| | Feature | What it does |
-| --- | --- | --- |
-| 💒 | **Curated Marketplace** | Browse approved, active wedding services in a responsive card grid |
-| 🔎 | **Search & Discovery** | Search by service, vendor or keyword, filter by category and location, sort by price |
-| 🖼️ | **Rich Service Pages** | Image gallery, vendor profile, pricing, location and an integrated booking form |
-| 📩 | **Booking Requests** | Customers request a date; duplicate requests for the same service and date are rejected |
-| 👰 | **Customer Dashboard** | Overview statistics, my bookings, cancel pending requests, profile settings |
-| 🏪 | **Vendor Dashboard** | Manage services (create, edit, delete, availability), accept or reject booking requests |
-| 🛡️ | **Admin Console** | Manage users (block/unblock), services (approve, reject, activate, delete) and transactions |
-| 👑 | **Premium Subscription** | Monthly Stripe subscription for unlimited services and the Premium vendor badge |
-| 🔐 | **Role-aware Security** | Customer, vendor and admin areas protected on the server, plus blocked-user protection |
-| 🌙 | **Wedding Theme** | Gold, Cream and Dark palette with light/dark mode and motion-driven details |
+### 👰 Customer Experience
+- Personalized customer dashboard.
+- Submit wedding service booking requests.
+- View booking details and request status.
+- Cancel pending booking requests.
+- Manage profile information.
+- View booking statistics.
+
+### 🏪 Vendor Management
+- Dedicated vendor dashboard.
+- Create, update, and delete service listings.
+- Manage service availability.
+- Submit services for administrator approval.
+- Accept or reject customer booking requests.
+- Monitor service performance and booking activity.
+- Upgrade to Premium for unlimited service listings.
+
+### 🛡️ Administrator Console
+- Manage and search registered users.
+- Block and unblock accounts.
+- Review, approve, and reject vendor services.
+- Activate, deactivate, and delete service listings.
+- Monitor platform transactions.
+
+### 💳 Premium Subscription
+- Monthly recurring Stripe subscriptions.
+- Secure hosted Stripe Checkout.
+- Webhook-based subscription verification.
+- Automatic subscription renewal handling.
+- Failed payment and past-due status management.
+- Cancellation at the end of the current billing period.
+- Automatic Premium expiration and Free plan downgrade.
+
+### 🔐 Authentication & Security
+- Email and password authentication.
+- Optional Google OAuth integration.
+- Secure session management with Better Auth.
+- JWT-based authentication for the Express API.
+- Server-side role-based authorization.
+- Protected dashboard routes and API endpoints.
+- Blocked-account access protection.
+- Server-controlled user roles and subscription plans.
+
+### 🎨 User Interface
+- Elegant Gold & Cream wedding-inspired design.
+- Light and Dark themes.
+- Responsive layouts for desktop, tablet, and mobile.
+- Reusable UI components.
+- Smooth animations and interactive details.
+- Dedicated dashboard layouts for each user role.
 
 ## 🧰 Technology Stack
 
-| Layer | Technology |
-| --- | --- |
-| Framework | Next.js 16 (App Router, Turbopack) |
+| Category | Technologies |
+|---|---|
+| Frontend Framework | Next.js 16, React 19 |
 | Language | TypeScript 5 |
-| UI | React 19, Tailwind CSS 4, shadcn/ui (`base-nova`) on Base UI, Lucide icons |
+| Styling | Tailwind CSS 4 |
+| UI Components | shadcn/ui, Base UI |
+| Icons | Lucide React |
 | Animation | Motion |
-| Authentication | Better Auth (MongoDB adapter, JWT plugin, Google OAuth) |
+| Authentication | Better Auth |
 | Database | MongoDB |
-| Payments | Stripe Checkout subscriptions + webhooks |
-| Media | ImgBB image hosting |
-| API | Express server in the [WedPlan Server](https://github.com/riyad-devx/WedPlan-Server) repository |
+| Backend | Node.js, Express.js |
+| API Security | JWT, Role-Based Middleware |
+| Payments | Stripe Checkout, Webhooks |
+| Image Hosting | ImgBB |
+| Deployment | Vercel |
+
+## 🏗️ Application Architecture
+
+WedPlan uses a separate client-server architecture.
+
+| Repository | Responsibilities |
+|---|---|
+| **[WedPlan Client](https://github.com/riyad-devx/WedPlan-Client)** | Next.js frontend, Better Auth, dashboard interfaces, Stripe subscription integration, and MongoDB data access. |
+| **[WedPlan Server](https://github.com/riyad-devx/WedPlan-Server)** | Express.js REST API, JWT verification, role-based middleware, booking operations, and administrator management. |
+
+**Application Flow**
+
+`Customer / Vendor / Admin → Next.js Client → Express API → MongoDB`
+
+Stripe Checkout and webhooks handle the subscription payment lifecycle.
+
+## 👥 Role & Permission Overview
+
+| Functionality | Customer | Vendor | Admin |
+|---|:---:|:---:|:---:|
+| Browse Services | ✅ | ✅ | ✅ |
+| Submit Bookings | ✅ | — | — |
+| Cancel Pending Bookings | ✅ | — | — |
+| Manage Own Services | — | ✅ | — |
+| Manage Booking Requests | — | ✅ | — |
+| Premium Subscription | — | ✅ | — |
+| Manage Users | — | — | ✅ |
+| Approve / Reject Services | — | — | ✅ |
+| Monitor Transactions | — | — | ✅ |
+
+All protected operations are validated on the server rather than relying only on frontend restrictions.
+
+## 💳 Stripe Subscription Lifecycle
+
+WedPlan implements a monthly recurring subscription model for Premium vendors.
+
+| Event | System Behavior |
+|---|---|
+| Checkout | Creates a Stripe subscription through hosted Checkout. |
+| Activation | Activates Premium after signature-verified webhook confirmation. |
+| Successful Renewal | Extends the subscription period and records the invoice once. |
+| Failed Payment | Marks the subscription as past due. |
+| Cancellation | Keeps Premium access until the paid period ends. |
+| Expiration | Automatically downgrades the vendor to the Free plan. |
+
+**Supported Stripe Webhook Events**
+
+- `checkout.session.completed`
+- `invoice.paid`
+- `invoice.payment_failed`
+- `customer.subscription.updated`
+- `customer.subscription.deleted`
+
+## 🔐 Authentication & Authorization
+
+Better Auth handles authentication, while JWT-based verification secures communication between the client and Express API.
+
+Key security practices include:
+
+- Secure session handling.
+- Short-lived EdDSA-signed JWTs.
+- HttpOnly authentication cookies.
+- Server-controlled roles and subscription plans.
+- Independent authorization checks in API endpoints.
+- Protected customer, vendor, and administrator dashboards.
+- Blocked-user access restrictions.
+
+## 📁 Project Structure
+
+```text
+wedplan-client/
+│
+├── app/
+│   ├── (auth)/                 # Authentication pages
+│   ├── api/                    # API routes and integrations
+│   ├── dashboard/              # Role-based dashboards
+│   ├── services/               # Marketplace and service details
+│   ├── unauthorized/           # Access denied page
+│   ├── error.tsx               # Error boundary
+│   ├── global-error.tsx        # Global error handling
+│   ├── loading.tsx             # Loading UI
+│   └── not-found.tsx           # Custom 404 page
+│
+├── components/                 # Reusable UI components
+├── lib/                        # Auth, database, Stripe and helpers
+├── public/                     # Static assets and images
+├── scripts/                    # Utility and seed scripts
+│
+├── next.config.ts
+├── package.json
+└── README.md
+```
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 
-- **Node.js 22+** and npm
-- A **MongoDB** database (local or Atlas)
-- A running **[WedPlan Server](https://github.com/riyad-devx/WedPlan-Server)** for the admin API features
-- Optional: Stripe account (test mode) and an ImgBB API key
+- Node.js 22 or later
+- npm
+- MongoDB database
+- WedPlan Express API server
+- Stripe account (for subscription testing)
+- ImgBB API key
 
-### Installation
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/riyad-devx/WedPlan-Client.git
+
 cd WedPlan-Client
+```
+
+### 2. Install Dependencies
+
+```bash
 npm install
 ```
 
-Create `.env` in the project root (see the table below), then start the app:
+### 3. Configure Environment Variables
+
+Create a `.env` file in the project root.
+
+```env
+# Authentication
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:3000
+
+# Database
+BETTER_AUTH_DB_URL=
+
+# Backend API
+NEXT_PUBLIC_API_URL=http://localhost:5000
+
+# Application URL
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+# Stripe
+STRIPE_SECRET_KEY=
+STRIPE_PREMIUM_PRICE_ID=
+STRIPE_WEBHOOK_SECRET=
+
+# Google OAuth (Optional)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+# Image Hosting
+IMGBB_API_KEY=
+```
+
+**Important:** Never commit your `.env` file or expose secret keys in client-side code.
+
+### 4. Start the Development Server
 
 ```bash
 npm run dev
@@ -112,119 +276,69 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### Environment Variables
-
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `BETTER_AUTH_SECRET` | ✅ | Signs sessions and JWTs |
-| `BETTER_AUTH_URL` | ✅ | Public origin of the app (`http://localhost:3000` in development) |
-| `BETTER_AUTH_DB_URL` | ✅ | MongoDB connection string |
-| `NEXT_PUBLIC_API_URL` | ✅ | Origin of the Express API server |
-| `NEXT_PUBLIC_APP_URL` | ➖ | Canonical app URL used for Stripe success/cancel redirects |
-| `STRIPE_SECRET_KEY` | ✅ | Stripe secret key (test mode for development) |
-| `STRIPE_PREMIUM_PRICE_ID` | ✅ | Monthly recurring Premium price |
-| `STRIPE_WEBHOOK_SECRET` | ✅ | Signing secret of the Stripe webhook endpoint |
-| `GOOGLE_CLIENT_ID` | ➖ | Enables Google sign-in when set |
-| `GOOGLE_CLIENT_SECRET` | ➖ | Google OAuth secret |
-| `IMGBB_API_KEY` | ✅ | Image uploads for services and profiles |
-
-> ⚠️ Never commit your `.env` file. It is already ignored by `.gitignore`.
-
-### Available Scripts
+### 5. Available Scripts
 
 | Command | Description |
-| --- | --- |
+|---|---|
 | `npm run dev` | Start the development server |
 | `npm run build` | Create a production build |
-| `npm run start` | Serve the production build |
-| `npm run lint` | Lint the project with ESLint |
-| `npm run typecheck` | Type-check with TypeScript |
-| `npm run format` | Format TypeScript files with Prettier |
+| `npm run start` | Start the production server |
+| `npm run lint` | Run ESLint |
+| `npm run typecheck` | Run TypeScript checks |
+| `npm run format` | Format code using Prettier |
 
-## 📁 Project Structure
+## ☁️ Deployment
 
-```text
-wedplan-client/
-├── app/                      # App Router
-│   ├── (auth)/               # Sign in / sign up
-│   ├── api/                  # Route handlers (bookings, services, upload, stripe webhook, admin proxies...)
-│   ├── dashboard/            # Role-based dashboards (customer, vendor, admin)
-│   ├── services/             # Public marketplace and service details
-│   ├── unauthorized/         # 403 page
-│   ├── error.tsx             # Root error boundary
-│   ├── global-error.tsx      # Last-resort error boundary
-│   ├── loading.tsx           # Route loading UI
-│   └── not-found.tsx         # Custom 404
-├── components/               # UI primitives, navbar, footer, home, services, dashboard
-├── lib/                      # Auth, MongoDB, Stripe, subscription sync, server helpers and types
-├── public/images/wedding/    # Hero and category artwork
-├── scripts/                  # Demo data import and image helper scripts
-└── next.config.ts            # Security headers and Next.js configuration
-```
+The application is deployed using Vercel, MongoDB Atlas, and Stripe.
 
-## 🔐 Authentication & Roles
+| Component | Deployment |
+|---|---|
+| Frontend | Vercel |
+| Backend API | Vercel |
+| Database | MongoDB Atlas |
+| Payment Processing | Stripe |
 
-Authentication is handled by **Better Auth** with the MongoDB adapter
-(`lib/auth.ts`):
+For production deployment:
 
-- Email & password registration with a shared password policy.
-- Optional **Google OAuth** when `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are configured.
-- A **JWT plugin** issues short-lived EdDSA tokens (HttpOnly `wedplan.jwt` cookie) that are forwarded to the Express API as Bearer tokens.
-- Roles and plans are server-controlled fields (`input: false`) and can never be set by a client.
-- Blocked accounts lose dashboard access immediately.
+1. Configure the MongoDB connection string.
+2. Deploy the Express API server.
+3. Configure the frontend environment variables.
+4. Set the production authentication and application URLs.
+5. Configure the Stripe webhook endpoint.
+6. Add the production domain to Google OAuth settings if Google sign-in is enabled.
 
-| Area | Customer | Vendor | Admin |
-| --- | :---: | :---: | :---: |
-| Browse marketplace | ✅ | ✅ | ✅ |
-| Create booking requests | ✅ | — | — |
-| Cancel own pending booking | ✅ | — | — |
-| Manage own services | — | ✅ | — |
-| Accept / reject booking requests | — | ✅ | — |
-| Premium subscription | — | ✅ | — |
-| Admin console (users, services, transactions) | — | — | ✅ |
+**Live Application:**  
+https://wedplan-client-gilt.vercel.app
 
-Every dashboard layout verifies the session, role and blocked status on the
-server, and every API route repeats the check independently.
-
-## 💳 Stripe Subscription
-
-Premium is a **monthly Stripe subscription** (hosted Checkout,
-`mode: "subscription"`).
-
-| Piece | Implementation |
-| --- | --- |
-| Checkout | `app/api/checkout_sessions/route.ts` – vendor-only, reuses the Stripe customer, blocks duplicate active subscriptions |
-| Activation | Only after a signature-verified webhook re-fetches the subscription from Stripe |
-| Renewals | `invoice.paid` extends the period; each invoice is recorded once (unique invoice id) |
-| Failed payments | `invoice.payment_failed` marks the subscription past due; access lasts until the paid period ends |
-| Cancellation | `customer.subscription.updated` with cancel-at-period-end; Premium stays until the paid period expires |
-| Expiration | `customer.subscription.deleted` (plus a lazy check) downgrades the vendor to Free |
-
-**Webhook events handled:** `checkout.session.completed`, `invoice.paid`,
-`invoice.payment_failed`, `customer.subscription.updated`,
-`customer.subscription.deleted`.
-
-**Local webhook testing:**
-
-```bash
-stripe listen --forward-to localhost:3000/api/stripe/webhook
-```
-
-## ☁️ Deployment Guide
-
-1. **Database** – create a MongoDB deployment and copy its connection string into `BETTER_AUTH_DB_URL`.
-2. **API server** – deploy the [WedPlan Server](https://github.com/riyad-devx/WedPlan-Server) and note its public origin; set `NEXT_PUBLIC_API_URL` to it.
-3. **Client** – deploy this Next.js app to any Node-compatible host (for example Vercel) and configure every environment variable from the table above.
-4. **Auth URLs** – set `BETTER_AUTH_URL` (and `NEXT_PUBLIC_APP_URL`) to the deployed client origin.
-5. **Stripe** – add a webhook endpoint pointing to `<your-client-origin>/api/stripe/webhook` with the events listed above, then set `STRIPE_WEBHOOK_SECRET` to that endpoint's signing secret.
-6. **Google OAuth (optional)** – add the deployed origin to the authorized redirect URIs of your Google OAuth client.
+**API Server:**  
+https://wedplan-server-weld.vercel.app
 
 ---
 
-<div align="center">
+## 👨‍💻 Developer
 
-**Made with ❤️ for modern love stories.**
+**Tamim Mia Riyad**
 
-*WedPlan — thoughtfully built for the most important day of your life.*
+Full Stack Developer | Computer Science & Technology Student
 
-</div>
+Interested in building modern, secure, scalable, and user-focused web applications.
+
+<p align="left">
+  <a href="https://github.com/riyad-devx">
+    <img src="https://img.shields.io/badge/GitHub-Profile-181717?style=for-the-badge&logo=github&logoColor=white" />
+  </a>
+  <a href="https://github.com/riyad-devx/WedPlan-Client">
+    <img src="https://img.shields.io/badge/Client-Repository-000000?style=for-the-badge&logo=github&logoColor=white" />
+  </a>
+  <a href="https://github.com/riyad-devx/WedPlan-Server">
+    <img src="https://img.shields.io/badge/Server-Repository-000000?style=for-the-badge&logo=github&logoColor=white" />
+  </a>
+</p>
+
+---
+
+<p align="center">
+  **Made with ❤️ and dedication.**
+  
+  *WedPlan — Thoughtfully built for life's most beautiful moments.*
+</p>
