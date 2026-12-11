@@ -2,9 +2,12 @@ import "server-only"
 
 import Stripe from "stripe"
 
-/** Price ID of the one-time Premium plan (see the Stripe dashboard). */
-export const PREMIUM_PRICE_ID =
-  process.env.STRIPE_PREMIUM_PRICE_ID ?? "price_1UjzPSAT1dSbUDnZJfdvr9Md"
+/**
+ * Price ID of the monthly Premium subscription (see the Stripe dashboard).
+ * There is no fallback: if the variable is missing, premium checkout fails
+ * loudly instead of silently charging a different price.
+ */
+export const PREMIUM_PRICE_ID = process.env.STRIPE_PREMIUM_PRICE_ID?.trim() ?? ""
 
 let client: Stripe | null = null
 

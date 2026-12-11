@@ -2,20 +2,59 @@ import { NextResponse } from "next/server"
 import type Stripe from "stripe"
 
 import { getStripe, getStripeWebhookSecret } from "@/lib/stripe"
-import { fulfillPremiumCheckout } from "@/lib/vendor-subscription-server"
+import {
+  recordSubscriptionInvoice,
+  subscriptionIdFromInvoice,
+  syncSubscription,
+} from "@/lib/subscription-sync"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
-const PREMIUM_EVENTS = new Set([
+const SUBSCRIPTION_EVENTS = new Set([
   "checkout.session.completed",
-  "checkout.session.async_payment_succeeded",
+  "invoice.paid",
+  "invoice.payment_failed",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
 ])
 
 /**
+ * Resolves the subscription an event refers to. The payload is only used to
+ * find the id; the actual state is always re-fetched from Stripe afterwards.
+ */
+function subscriptionIdFor(event: Stripe.Event): string | null {
+  switch (event.type) {
+    case "checkout.session.completed": {
+      const session = event.data.object as Stripe.Checkout.Session
+
+      if (session.mode !== "subscription" || !session.subscription) {
+        return null
+      }
+
+      return typeof session.subscription === "string"
+        ? session.subscription
+        : session.subscription.id
+    }
+
+    case "invoice.paid":
+    case "invoice.payment_failed":
+      return subscriptionIdFromInvoice(event.data.object as Stripe.Invoice)
+
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted":
+      return (event.data.object as Stripe.Subscription).id
+
+    default:
+      return null
+  }
+}
+
+/**
  * Stripe webhook endpoint. Events are authenticated with the endpoint signing
- * secret before anything is read, and fulfillment re-verifies the session with
- * the Stripe API, so a forged or replayed request cannot unlock Premium.
+ * secret before anything is read, and subscription state is re-fetched from the
+ * Stripe API before it is stored, so a forged or replayed request cannot
+ * unlock Premium.
  */
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature")
@@ -42,6 +81,7 @@ export async function POST(request: Request) {
   let event: Stripe.Event
 
   try {
+    // Raw body: required for signature verification.
     const payload = await request.text()
     event = getStripe().webhooks.constructEvent(
       payload,
@@ -56,26 +96,44 @@ export async function POST(request: Request) {
     )
   }
 
-  if (!PREMIUM_EVENTS.has(event.type)) {
+  if (!SUBSCRIPTION_EVENTS.has(event.type)) {
     return NextResponse.json({ received: true })
   }
 
-  const session = event.data.object as Stripe.Checkout.Session
+  const subscriptionId = subscriptionIdFor(event)
+
+  if (!subscriptionId) {
+    return NextResponse.json({ received: true })
+  }
 
   try {
-    const result = await fulfillPremiumCheckout(session.id, {
-      eventId: event.id,
-    })
+    const result = await syncSubscription(subscriptionId)
 
-    if (result === "invalid") {
+    if (result.status !== "synced") {
       console.warn(
-        `Ignoring unverified premium checkout session ${session.id} (event ${event.id}).`
+        `Ignoring subscription ${subscriptionId} (event ${event.id}): ${result.status}.`
       )
     }
 
-    return NextResponse.json({ received: true, result })
+    // Renewal payments are only recorded after the subscription was verified
+    // and synced; the invoice id makes repeated events idempotent.
+    if (
+      event.type === "invoice.paid" &&
+      result.status === "synced" &&
+      result.vendorId
+    ) {
+      await recordSubscriptionInvoice(
+        event.data.object as Stripe.Invoice,
+        result.vendorId,
+        event.id
+      )
+    }
+
+    return NextResponse.json({ received: true, result: result.status })
   } catch (error) {
+    // 500 lets Stripe retry; sync is idempotent so retries are safe.
     console.error(`Stripe webhook ${event.id} could not be processed:`, error)
+
     return NextResponse.json(
       { error: "Could not process the Stripe event." },
       { status: 500 }

@@ -6,7 +6,12 @@ export type TransactionPlan = "premium"
 /** Safe transaction shape returned to the admin console. Never exposes secrets. */
 export type Transaction = {
   id: string
-  stripeSessionId: string
+  /** Checkout Session id (one-time purchases); null for renewal invoices. */
+  stripeSessionId: string | null
+  /** Invoice id (subscription renewals); null for one-time purchases. */
+  stripeInvoiceId: string | null
+  /** Subscription that generated a renewal invoice, when applicable. */
+  stripeSubscriptionId: string | null
   stripePaymentIntentId: string | null
   vendorId: string
   vendorName: string

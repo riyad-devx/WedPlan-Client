@@ -46,7 +46,9 @@ export async function listTransactions(
 
   return documents.map((transaction) => ({
     id: transaction._id.toString(),
-    stripeSessionId: transaction.stripeSessionId,
+    stripeSessionId: transaction.stripeSessionId ?? null,
+    stripeInvoiceId: transaction.stripeInvoiceId ?? null,
+    stripeSubscriptionId: transaction.stripeSubscriptionId ?? null,
     stripePaymentIntentId: transaction.stripePaymentIntentId ?? null,
     vendorId: transaction.vendorId,
     vendorName: transaction.vendorName,

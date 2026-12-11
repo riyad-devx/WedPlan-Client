@@ -1,11 +1,17 @@
 import { MongoServerError } from "mongodb"
+import type { IndexDescription } from "mongodb"
 
 import { db } from "./db"
 
 export const TRANSACTIONS_COLLECTION = "transactions"
 
 export type TransactionDocument = {
-  stripeSessionId: string
+  /** Checkout Session id (one-time purchases); null for renewal invoices. */
+  stripeSessionId?: string | null
+  /** Invoice id (subscription renewals); null for one-time purchases. */
+  stripeInvoiceId?: string | null
+  /** Subscription that generated a renewal invoice, when applicable. */
+  stripeSubscriptionId?: string | null
   stripeEventIds: string[]
   stripePaymentIntentId: string | null
   vendorId: string
@@ -28,30 +34,64 @@ function transactionsCollection() {
 let indexPromise: Promise<string[]> | null = null
 
 /**
- * The unique session id is what makes webhook + success-page fulfillment
- * idempotent. Indexes are created lazily on the first paid transaction so
- * importing this module stays cheap.
+ * The unique session id makes one-time fulfillment idempotent, and the unique
+ * invoice id does the same for subscription renewals (a renewal has no
+ * Checkout Session). Both indexes are partial so records that only carry the
+ * other identifier are allowed. Indexes are created lazily on the first paid
+ * transaction so importing this module stays cheap.
  */
+async function ensureIndexesOnce(): Promise<string[]> {
+  const collection = transactionsCollection()
+  const wanted: IndexDescription[] = [
+    {
+      key: { stripeSessionId: 1 },
+      name: "stripeSessionId_unique",
+      unique: true,
+      partialFilterExpression: { stripeSessionId: { $type: "string" } },
+    },
+    {
+      key: { stripeInvoiceId: 1 },
+      name: "stripeInvoiceId_unique",
+      unique: true,
+      partialFilterExpression: { stripeInvoiceId: { $type: "string" } },
+    },
+    { key: { vendorId: 1, createdAt: -1 }, name: "vendorId_createdAt" },
+  ]
+
+  try {
+    return await collection.createIndexes(wanted)
+  } catch (error) {
+    // The original session index was unique over every document. It must be
+    // recreated as partial so renewal records without a session id are
+    // allowed; all existing records have a session id, so nothing is lost.
+    if (
+      error instanceof MongoServerError &&
+      (error.code === 85 || error.code === 86)
+    ) {
+      await collection.dropIndex("stripeSessionId_unique")
+      return collection.createIndexes(wanted)
+    }
+
+    throw error
+  }
+}
+
 function ensureIndexes() {
-  indexPromise ??= transactionsCollection()
-    .createIndexes([
-      {
-        key: { stripeSessionId: 1 },
-        name: "stripeSessionId_unique",
-        unique: true,
-      },
-      { key: { vendorId: 1, createdAt: -1 }, name: "vendorId_createdAt" },
-    ])
-    .catch((error) => {
-      indexPromise = null
-      throw error
-    })
+  indexPromise ??= ensureIndexesOnce().catch((error) => {
+    indexPromise = null
+    throw error
+  })
 
   return indexPromise
 }
 
 export type PaidTransactionInput = {
-  sessionId: string
+  /** Checkout Session id for one-time purchases. */
+  sessionId?: string | null
+  /** Invoice id for subscription renewals. */
+  invoiceId?: string | null
+  /** Subscription that generated the invoice, when applicable. */
+  subscriptionId?: string | null
   eventId?: string | null
   paymentIntentId?: string | null
   vendorId: string
@@ -62,10 +102,22 @@ export type PaidTransactionInput = {
   description: string
 }
 
+function idempotencyFilter(input: PaidTransactionInput) {
+  if (input.sessionId) {
+    return { stripeSessionId: input.sessionId }
+  }
+
+  if (input.invoiceId) {
+    return { stripeInvoiceId: input.invoiceId }
+  }
+
+  throw new Error("A Stripe session or invoice id is required.")
+}
+
 /**
  * Stores a verified payment exactly once. Duplicate webhook deliveries only
  * add their event id to the existing record; they never create a second
- * transaction for the same Checkout Session.
+ * transaction for the same Checkout Session or invoice.
  */
 export async function recordPaidTransaction(
   input: PaidTransactionInput
@@ -74,23 +126,24 @@ export async function recordPaidTransaction(
 
   const now = new Date()
   const eventId = input.eventId?.trim() || null
-  const existing = await transactionsCollection().findOne({
-    stripeSessionId: input.sessionId,
-  })
+  const filter = idempotencyFilter(input)
+  const existing = await transactionsCollection().findOne(filter)
 
   if (existing) {
     if (eventId && !existing.stripeEventIds.includes(eventId)) {
-      await transactionsCollection().updateOne(
-        { stripeSessionId: input.sessionId },
-        { $addToSet: { stripeEventIds: eventId }, $set: { updatedAt: now } }
-      )
+      await transactionsCollection().updateOne(filter, {
+        $addToSet: { stripeEventIds: eventId },
+        $set: { updatedAt: now },
+      })
     }
 
     return { created: false }
   }
 
   const document: TransactionDocument = {
-    stripeSessionId: input.sessionId,
+    stripeSessionId: input.sessionId ?? null,
+    stripeInvoiceId: input.invoiceId ?? null,
+    stripeSubscriptionId: input.subscriptionId ?? null,
     stripeEventIds: eventId ? [eventId] : [],
     stripePaymentIntentId: input.paymentIntentId ?? null,
     vendorId: input.vendorId,
@@ -117,7 +170,7 @@ export async function recordPaidTransaction(
     }
 
     await transactionsCollection().updateOne(
-      { stripeSessionId: input.sessionId },
+      filter,
       eventId
         ? { $set: { updatedAt: now }, $addToSet: { stripeEventIds: eventId } }
         : { $set: { updatedAt: now } }

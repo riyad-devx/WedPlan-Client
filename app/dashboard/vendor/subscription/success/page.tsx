@@ -4,17 +4,18 @@ import { Suspense } from "react"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { AlertCircle, CheckCircle2, Crown, Loader2 } from "lucide-react"
+import type Stripe from "stripe"
 
 import { auth } from "@/lib/auth"
 import { APP_HOME, isAppRole } from "@/lib/roles"
 import { getStripe } from "@/lib/stripe"
 import {
-  fulfillPremiumCheckout,
-  type PremiumFulfillmentResult,
-} from "@/lib/vendor-subscription-server"
+  getSubscriptionPeriodEnd,
+  syncSubscription,
+} from "@/lib/subscription-sync"
 
 export const metadata: Metadata = {
-  title: "Payment successful | WedPlan",
+  title: "Subscription confirmed | WedPlan",
 }
 
 export const dynamic = "force-dynamic"
@@ -27,6 +28,23 @@ type CheckoutSuccessPageProps = {
   searchParams: Promise<CheckoutSessionParams>
 }
 
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+})
+
+function formatDate(value: Date | number | null) {
+  if (value === null) {
+    return ""
+  }
+
+  const date = value instanceof Date ? value : new Date(value * 1000)
+
+  return Number.isNaN(date.getTime()) ? "" : dateFormatter.format(date)
+}
+
 function CheckoutSuccessFallback() {
   return (
     <main className="bg-background">
@@ -36,7 +54,7 @@ function CheckoutSuccessFallback() {
             <Loader2 className="size-6 animate-spin" />
           </div>
           <p className="mt-5 text-sm text-muted-foreground">
-            Verifying your payment…
+            Confirming your subscription…
           </p>
         </div>
       </div>
@@ -69,30 +87,51 @@ async function CheckoutSuccessContent({
     redirect(APP_HOME[role])
   }
 
-  let result: PremiumFulfillmentResult | null = null
+  // The query parameter is only a lookup key. Everything shown below comes
+  // from Stripe, and the session must belong to the signed-in vendor.
+  let checkout: Stripe.Checkout.Session | null = null
 
-  try {
-    result = await fulfillPremiumCheckout(sessionId, {
-      expectedVendorId: session.user.id,
-    })
-  } catch (error) {
-    console.error("Could not confirm the Stripe checkout:", error)
+  if (sessionId) {
+    try {
+      checkout = await getStripe().checkout.sessions.retrieve(sessionId, {
+        expand: ["subscription"],
+      })
+    } catch (error) {
+      console.error("Could not load the Stripe checkout session:", error)
+    }
   }
 
-  const hasVerifiedPayment = Boolean(result) && result !== "invalid"
+  const subscriptionRef = checkout?.subscription ?? null
+  const subscriptionId =
+    typeof subscriptionRef === "string"
+      ? subscriptionRef
+      : (subscriptionRef?.id ?? null)
+  const checkoutVendorId =
+    checkout?.client_reference_id ?? checkout?.metadata?.vendorId ?? null
 
-  if (hasVerifiedPayment && result) {
-    const stripeSession =
-      await getStripe().checkout.sessions.retrieve(sessionId)
-    const amountToShow = `$${((stripeSession.amount_total ?? 0) / 100).toFixed(2)} ${stripeSession.currency ?? "USD"}`
-    const formattedDate =
-      stripeSession.created && stripeSession.created > 0
-        ? new Date(stripeSession.created * 1000).toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })
-        : ""
+  const isVerifiedSubscription =
+    checkout?.mode === "subscription" &&
+    checkout.status === "complete" &&
+    checkoutVendorId === session.user.id &&
+    Boolean(subscriptionId)
+
+  let subscription: Stripe.Subscription | null = null
+
+  if (isVerifiedSubscription && subscriptionId) {
+    try {
+      // Re-fetch and store the verified subscription state; the webhook is the
+      // primary activation path, this is only an immediate confirmation.
+      await syncSubscription(subscriptionId)
+      subscription = await getStripe().subscriptions.retrieve(subscriptionId)
+    } catch (error) {
+      console.error("Could not confirm the Stripe subscription:", error)
+    }
+  }
+
+  if (checkout && subscription) {
+    const amountToShow = `$${((checkout.amount_total ?? 0) / 100).toFixed(2)} ${(checkout.currency ?? "usd").toUpperCase()}`
+    const periodEnd = getSubscriptionPeriodEnd(subscription)
+
     return (
       <main className="bg-background">
         <div className="mx-auto w-full max-w-[1200px] px-5 py-10 sm:px-8 lg:py-14">
@@ -101,11 +140,11 @@ async function CheckoutSuccessContent({
               <CheckCircle2 className="size-8" />
             </div>
             <h1 className="mt-6 font-display text-[2.1rem] leading-[1.08] font-semibold tracking-tight text-foreground sm:text-[2.7rem]">
-              Payment Successful!
+              Subscription Active!
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Your WedPlan Premium plan is now active. Unlimited active services
-              and the premium vendor badge are unlocked.
+              Your monthly WedPlan Premium subscription is active. Unlimited
+              active services and the premium vendor badge are unlocked.
             </p>
             <div className="mt-6 inline-flex items-center gap-1.5 rounded-xl bg-[#722F37]/8 px-5 py-3.5 dark:bg-[#722F37]/25">
               <Crown className="size-4 shrink-0 text-[#722F37] dark:text-[#E9BFC5]" />
@@ -115,27 +154,43 @@ async function CheckoutSuccessContent({
             </div>
             <div className="mt-8 rounded-2xl border border-border/70 bg-background/60 p-5 text-left">
               <h2 className="text-[0.68rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-                Payment Summary
+                Subscription Summary
               </h2>
               <dl className="mt-4 space-y-3">
                 <div className="flex items-center justify-between gap-3 text-sm">
                   <dt className="text-muted-foreground">Plan</dt>
-                  <dd className="font-semibold text-foreground">Premium</dd>
+                  <dd className="font-semibold text-foreground">
+                    Premium · $25/month
+                  </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 text-sm">
-                  <dt className="text-muted-foreground">Amount</dt>
+                  <dt className="text-muted-foreground">Amount paid</dt>
                   <dd className="font-numeric font-semibold text-foreground tabular-nums">
                     {amountToShow}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 text-sm">
-                  <dt className="text-muted-foreground">Transaction Status</dt>
-                  <dd className="font-semibold text-foreground">Completed</dd>
+                  <dt className="text-muted-foreground">Status</dt>
+                  <dd className="font-semibold text-foreground capitalize">
+                    {subscription.cancel_at_period_end
+                      ? "Cancels at period end"
+                      : subscription.status}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <dt className="text-muted-foreground">
+                    {subscription.cancel_at_period_end
+                      ? "Premium ends"
+                      : "Next renewal"}
+                  </dt>
+                  <dd className="font-semibold text-foreground">
+                    {formatDate(periodEnd)}
+                  </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 text-sm">
                   <dt className="text-muted-foreground">Date</dt>
                   <dd className="font-semibold text-foreground">
-                    {formattedDate}
+                    {formatDate(checkout.created)}
                   </dd>
                 </div>
               </dl>
@@ -172,8 +227,8 @@ async function CheckoutSuccessContent({
             Payment Not Completed
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            We couldn&apos;t verify this payment. If you were charged, please
-            contact support.
+            We couldn&apos;t verify this subscription payment. If you were
+            charged, please contact support.
           </p>
           <div className="mt-8">
             <Link

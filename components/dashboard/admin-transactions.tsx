@@ -96,6 +96,12 @@ function TransactionCard({ transaction }: { transaction: Transaction }) {
               <Crown className="size-3" />
               Premium
             </span>
+            {transaction.stripeInvoiceId ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-2.5 py-1 text-[0.58rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+                <RefreshCw className="size-3" />
+                Renewal
+              </span>
+            ) : null}
             <span className="text-xs text-muted-foreground">
               {transaction.description}
             </span>
@@ -104,6 +110,12 @@ function TransactionCard({ transaction }: { transaction: Transaction }) {
           <p className="text-xs text-muted-foreground">
             Vendor ID: {transaction.vendorId}
           </p>
+
+          {transaction.stripeInvoiceId ? (
+            <p className="text-xs text-muted-foreground">
+              Invoice: {transaction.stripeInvoiceId}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row lg:flex-col lg:items-start">

@@ -11,6 +11,22 @@ import { auth, db } from "@/lib/auth"
 import { normalizeVendorPlan } from "@/lib/plans"
 import { APP_HOME, isAppRole } from "@/lib/roles"
 import { ACTIVE_SERVICE_STATUSES, type ServiceDocument } from "@/lib/services"
+import { expireSubscriptionIfNeeded } from "@/lib/subscription-sync"
+
+type SubscriptionAccount = {
+  plan?: string | null
+  subscriptionStatus?: string | null
+  subscriptionCurrentPeriodEnd?: Date | string | null
+  subscriptionCancelAtPeriodEnd?: boolean | null
+}
+
+function toIsoDate(value: Date | string | null | undefined) {
+  if (value instanceof Date) {
+    return value.toISOString()
+  }
+
+  return typeof value === "string" ? value : null
+}
 
 export const metadata: Metadata = {
   title: "Subscription | WedPlan",
@@ -53,17 +69,28 @@ export default async function SubscriptionPage({
     ? (checkoutParam as CheckoutStatus)
     : null
 
+  // Safety net: if the period-end webhook was missed, an expired
+  // subscription is downgraded before the page shows the plan.
+  await expireSubscriptionIfNeeded(session.user.id)
+
   // Read the plan from the database (not the session cookie) because the
   // Stripe success flow updates it just before this page is rendered. The
   // count matches exactly what the free plan limit counts.
   const [account, activeCount] = await Promise.all([
     ObjectId.isValid(session.user.id)
-      ? db
+      ? (db
           .collection("user")
           .findOne(
             { _id: new ObjectId(session.user.id) },
-            { projection: { plan: 1 } }
-          )
+            {
+              projection: {
+                plan: 1,
+                subscriptionStatus: 1,
+                subscriptionCurrentPeriodEnd: 1,
+                subscriptionCancelAtPeriodEnd: 1,
+              },
+            }
+          ) as Promise<SubscriptionAccount | null>)
       : null,
     db.collection<ServiceDocument>("services").countDocuments({
       vendorId: session.user.id,
@@ -76,6 +103,11 @@ export default async function SubscriptionPage({
       currentPlan={normalizeVendorPlan(account?.plan)}
       activeCount={activeCount}
       checkoutStatus={checkoutStatus}
+      subscription={{
+        status: account?.subscriptionStatus ?? null,
+        currentPeriodEnd: toIsoDate(account?.subscriptionCurrentPeriodEnd),
+        cancelAtPeriodEnd: account?.subscriptionCancelAtPeriodEnd === true,
+      }}
     />
   )
 }
