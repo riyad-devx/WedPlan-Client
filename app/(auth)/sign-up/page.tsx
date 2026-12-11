@@ -28,7 +28,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/components/ui/toast"
-import { signIn, signUp } from "@/lib/auth-client"
+import { authClient, signIn, signUp } from "@/lib/auth-client"
 import {
   APP_HOME,
   DEFAULT_PUBLIC_ROLE,
@@ -196,6 +196,7 @@ export default function SignUpPage() {
   const [businessName, setBusinessName] = React.useState("")
   const [showPassword, setShowPassword] = React.useState(false)
   const [previewUrl, setPreviewUrl] = React.useState("")
+  const [pendingImage, setPendingImage] = React.useState<File | null>(null)
   const [imageUrl, setImageUrl] = React.useState("")
   const [isUploading, setIsUploading] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
@@ -277,7 +278,7 @@ export default function SignUpPage() {
     return Object.keys(errors).length === 0
   }
 
-  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ""
 
@@ -307,66 +308,20 @@ export default function SignUpPage() {
       URL.revokeObjectURL(objectUrlRef.current)
     }
 
+    // The upload endpoint requires a signed-in account, so the file is only
+    // uploaded after sign-up succeeds. The local object URL is the preview.
     const localPreview = URL.createObjectURL(file)
     objectUrlRef.current = localPreview
     setPreviewUrl(localPreview)
     setImageUrl("")
-    setIsUploading(true)
+    setPendingImage(file)
     clearFieldError("image")
 
-    try {
-      const formData = new FormData()
-      formData.append("file", file)
-
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      })
-      const payload = (await response.json().catch(() => null)) as {
-        url?: string
-        error?: string
-      } | null
-      const uploadedUrl = payload?.url
-
-      if (!response.ok || !uploadedUrl) {
-        throw new Error(
-          payload?.error ||
-            "We could not upload that photo. Please try another image."
-        )
-      }
-
-      setImageUrl(uploadedUrl)
-      setPreviewUrl(uploadedUrl)
-
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current)
-        objectUrlRef.current = null
-      }
-
-      toast({
-        variant: "success",
-        title: "Photo uploaded",
-        description: "Your profile photo is ready to use.",
-      })
-    } catch (error) {
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current)
-        objectUrlRef.current = null
-      }
-
-      setPreviewUrl("")
-      setImageUrl("")
-      toast({
-        variant: "error",
-        title: "Upload failed",
-        description:
-          error instanceof Error
-            ? error.message
-            : "Please try again with a different image.",
-      })
-    } finally {
-      setIsUploading(false)
-    }
+    toast({
+      variant: "success",
+      title: "Photo selected",
+      description: "It will be uploaded when your account is created.",
+    })
   }
 
   function clearImage() {
@@ -381,6 +336,7 @@ export default function SignUpPage() {
 
     setPreviewUrl("")
     setImageUrl("")
+    setPendingImage(null)
     clearFieldError("image")
   }
 
@@ -407,6 +363,12 @@ export default function SignUpPage() {
         password,
         image: imageUrl || undefined,
         callbackURL: APP_HOME[role],
+        // Vendors only: the server stores it on the user document and drops
+        // it for every other role.
+        businessName:
+          role === "vendor" && businessName.trim()
+            ? businessName.trim()
+            : undefined,
       })
 
       if (error) {
@@ -419,6 +381,45 @@ export default function SignUpPage() {
           description: message,
         })
         return
+      }
+
+      // The account now exists and its session cookie is set, so the picked
+      // photo can be uploaded through the authenticated endpoint.
+      if (pendingImage) {
+        setIsUploading(true)
+        let photoUploaded = false
+
+        try {
+          const formData = new FormData()
+          formData.append("file", pendingImage)
+
+          const response = await fetch("/api/upload", {
+            method: "POST",
+            body: formData,
+          })
+          const payload = (await response.json().catch(() => null)) as {
+            url?: string
+          } | null
+
+          if (response.ok && payload?.url) {
+            photoUploaded = true
+            setImageUrl(payload.url)
+            await authClient.updateUser({ image: payload.url })
+          }
+        } catch {
+          // A failed photo must never undo a successful registration.
+        } finally {
+          setIsUploading(false)
+        }
+
+        if (!photoUploaded) {
+          toast({
+            variant: "error",
+            title: "Photo upload failed",
+            description:
+              "Your account was created, but the profile photo could not be uploaded.",
+          })
+        }
       }
 
       const storedRole = data?.user?.role

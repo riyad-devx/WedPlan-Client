@@ -1,29 +1,29 @@
-import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { ToastProvider } from "@/components/ui/toast"
-import { auth } from "@/lib/auth"
-import { isAppRole } from "@/lib/roles"
+import { getDashboardAuth } from "@/lib/dashboard-auth"
 
 export default async function DashboardLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const session = await auth.api.getSession({ headers: await headers() })
+  const auth = await getDashboardAuth()
 
-  if (!session) {
+  if (auth.status === "unauthenticated") {
     redirect("/sign-in")
   }
 
-  const role = session.user.role
-
-  if (!isAppRole(role)) {
-    redirect("/sign-in")
+  // Blocked accounts keep a valid Better Auth session until it is revoked, so
+  // the dashboard re-checks the flag on every request.
+  if (auth.status === "blocked") {
+    redirect("/unauthorized")
   }
 
-  if (role !== "customer" && role !== "vendor" && role !== "admin") {
-    redirect("/sign-in")
+  // An account without a known role used to bounce between /sign-in and a
+  // dashboard; send it to the static notice page so there is no redirect loop.
+  if (auth.status === "invalid-role") {
+    redirect("/unauthorized")
   }
 
   return <ToastProvider>{children}</ToastProvider>

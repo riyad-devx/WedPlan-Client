@@ -732,6 +732,16 @@ export function AdminUsers({
                       <UserPlanBadge plan={detailsUser.plan} />
                     </div>
                   </div>
+                  {detailsUser.businessName ? (
+                    <div className="rounded-xl border border-border/70 bg-background/60 p-3.5">
+                      <p className="text-[0.58rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+                        Business name
+                      </p>
+                      <p className="mt-2 text-sm font-medium text-foreground">
+                        {detailsUser.businessName}
+                      </p>
+                    </div>
+                  ) : null}
                   <div className="rounded-xl border border-border/70 bg-background/60 p-3.5">
                     <p className="text-[0.58rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
                       Status

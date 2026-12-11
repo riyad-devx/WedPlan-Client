@@ -1,34 +1,33 @@
-import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
 import { VendorSidebar } from "@/components/dashboard/vendor-sidebar"
-import { auth } from "@/lib/auth"
-import { APP_HOME, isAppRole } from "@/lib/roles"
+import { getDashboardAuth } from "@/lib/dashboard-auth"
 
 export default async function VendorDashboardLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const session = await auth.api.getSession({ headers: await headers() })
+  const auth = await getDashboardAuth()
 
-  if (!session) {
+  if (auth.status === "unauthenticated") {
     redirect("/sign-in")
   }
 
-  const role = session.user.role
-
-  if (!isAppRole(role)) {
-    redirect("/sign-in")
+  // Blocked vendors lose dashboard access immediately, even mid-session.
+  if (auth.status === "blocked" || auth.status === "invalid-role") {
+    redirect("/unauthorized")
   }
 
-  if (role !== "vendor") {
-    redirect(APP_HOME[role])
+  // A signed-in account with the wrong role sees the 403 page instead of
+  // being silently redirected into a dashboard it did not ask for.
+  if (auth.role !== "vendor") {
+    redirect("/unauthorized")
   }
 
   return (
-    <DashboardShell sidebar={<VendorSidebar user={session.user} />}>
+    <DashboardShell sidebar={<VendorSidebar user={auth.session.user} />}>
       {children}
     </DashboardShell>
   )

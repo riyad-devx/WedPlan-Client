@@ -1,34 +1,33 @@
-import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { AdminSidebar } from "@/components/dashboard/admin-sidebar"
 import { DashboardShell } from "@/components/dashboard/dashboard-shell"
-import { auth } from "@/lib/auth"
-import { APP_HOME, isAppRole } from "@/lib/roles"
+import { getDashboardAuth } from "@/lib/dashboard-auth"
 
 export default async function AdminDashboardLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const session = await auth.api.getSession({ headers: await headers() })
+  const auth = await getDashboardAuth()
 
-  if (!session) {
+  if (auth.status === "unauthenticated") {
     redirect("/sign-in")
   }
 
-  const role = session.user.role
-
-  if (!isAppRole(role)) {
-    redirect("/sign-in")
+  // Blocked admins must not reach the console even with a still-valid session.
+  if (auth.status === "blocked" || auth.status === "invalid-role") {
+    redirect("/unauthorized")
   }
 
-  if (role !== "admin") {
-    redirect(APP_HOME[role])
+  // A signed-in account with the wrong role sees the 403 page instead of
+  // being silently redirected into a dashboard it did not ask for.
+  if (auth.role !== "admin") {
+    redirect("/unauthorized")
   }
 
   return (
-    <DashboardShell sidebar={<AdminSidebar user={session.user} />}>
+    <DashboardShell sidebar={<AdminSidebar user={auth.session.user} />}>
       {children}
     </DashboardShell>
   )

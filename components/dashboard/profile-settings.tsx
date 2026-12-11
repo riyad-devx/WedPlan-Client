@@ -12,6 +12,7 @@ import {
   Mail,
   Save,
   ShieldCheck,
+  Store,
   UserRound,
 } from "lucide-react"
 
@@ -26,6 +27,7 @@ export type ProfileSettingsUser = {
   email?: string | null
   image?: string | null
   role?: string | null
+  businessName?: string | null
 }
 
 const inputClass =
@@ -328,6 +330,18 @@ export function ProfileSettings({ user }: { user: ProfileSettingsUser }) {
                 {roleLabel}
               </span>
             </div>
+
+            {user.businessName ? (
+              <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-border/70 bg-background/60 px-3.5 py-3">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+                  <Store className="size-4 text-gold-strong" />
+                  Business name
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  {user.businessName}
+                </span>
+              </div>
+            ) : null}
 
             {profileError ? (
               <p role="alert" className={errorClass}>

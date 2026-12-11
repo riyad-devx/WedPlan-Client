@@ -31,7 +31,16 @@ export async function requireVendor(): Promise<VendorAuthResult> {
 
   const user = await getUserById(session.user.id)
 
-  if (user?.isBlocked) {
+  if (!user) {
+    return {
+      error: NextResponse.json(
+        { error: "Your account could not be found. Please sign in again." },
+        { status: 401 }
+      ),
+    }
+  }
+
+  if (user.isBlocked) {
     return {
       error: NextResponse.json(
         { error: "This account has been blocked. Please contact support." },

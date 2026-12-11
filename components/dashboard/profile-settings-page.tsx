@@ -25,6 +25,7 @@ export async function ProfileSettingsPage() {
         email: session.user.email,
         image: session.user.image ?? null,
         role: session.user.role,
+        businessName: session.user.businessName ?? null,
       }}
     />
   )
