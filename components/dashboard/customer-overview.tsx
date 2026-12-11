@@ -25,24 +25,28 @@ const summaryCards = [
     key: "total",
     label: "Total Booking Requests",
     icon: CalendarDays,
+    href: "/dashboard/customer/bookings",
     tone: "border-rose-200/80 bg-rose-100/80 text-rose-700 dark:border-rose-400/25 dark:bg-rose-500/15 dark:text-rose-300",
   },
   {
     key: "pending",
     label: "Pending Bookings",
     icon: Clock,
+    href: "/dashboard/customer/bookings",
     tone: "border-amber-200/80 bg-amber-100/80 text-amber-700 dark:border-amber-400/25 dark:bg-amber-500/15 dark:text-amber-300",
   },
   {
     key: "accepted",
     label: "Accepted Bookings",
     icon: CheckCircle2,
+    href: "/dashboard/customer/bookings",
     tone: "border-emerald-200/80 bg-emerald-100/80 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300",
   },
   {
     key: "rejected",
     label: "Rejected Bookings",
     icon: XCircle,
+    href: "/dashboard/customer/bookings",
     tone: "border-red-200/80 bg-red-100/80 text-red-600 dark:border-red-400/25 dark:bg-red-500/15 dark:text-red-300",
   },
 ] as const
@@ -239,9 +243,10 @@ export function CustomerOverview() {
               const Icon = card.icon
 
               return (
-                <article
+                <Link
                   key={card.key}
-                  className="rounded-2xl border border-border/70 bg-card p-5 shadow-[0_18px_50px_-44px_rgba(42,38,34,0.45)] transition-colors duration-200 hover:border-gold/40 dark:shadow-[0_20px_60px_-44px_rgba(0,0,0,0.9)]"
+                  href={card.href}
+                  className="rounded-2xl border border-border/70 bg-card p-5 shadow-[0_18px_50px_-44px_rgba(42,38,34,0.45)] transition-colors duration-200 outline-none hover:border-gold/40 focus-visible:ring-2 focus-visible:ring-gold/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:shadow-[0_20px_60px_-44px_rgba(0,0,0,0.9)]"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <p className="max-w-[10rem] text-sm leading-snug font-medium text-muted-foreground">
@@ -259,7 +264,7 @@ export function CustomerOverview() {
                   <p className="mt-4 font-numeric text-[2rem] leading-none font-semibold text-foreground tabular-nums">
                     {counts[card.key]}
                   </p>
-                </article>
+                </Link>
               )
             })}
           </div>

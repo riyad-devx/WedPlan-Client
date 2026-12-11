@@ -34,6 +34,7 @@ const summaryCards = [
     label: "Total Services",
     subtext: "All services you created",
     icon: Store,
+    href: "/dashboard/vendor/my-services",
     tone: "border-rose-200/80 bg-rose-100/80 text-rose-700 dark:border-rose-400/25 dark:bg-rose-500/15 dark:text-rose-300",
   },
   {
@@ -41,6 +42,7 @@ const summaryCards = [
     label: "Active Services",
     subtext: "Pending or approved",
     icon: BadgeCheck,
+    href: "/dashboard/vendor/my-services",
     tone: "border-gold/35 bg-gold/10 text-gold-strong",
   },
   {
@@ -48,6 +50,7 @@ const summaryCards = [
     label: "Pending Booking Requests",
     subtext: "Awaiting your response",
     icon: Clock,
+    href: "/dashboard/vendor/booking-requests",
     tone: "border-amber-200/80 bg-amber-100/80 text-amber-700 dark:border-amber-400/25 dark:bg-amber-500/15 dark:text-amber-300",
   },
   {
@@ -55,6 +58,7 @@ const summaryCards = [
     label: "Accepted Bookings",
     subtext: "Confirmed booking requests",
     icon: CalendarCheck2,
+    href: "/dashboard/vendor/booking-requests",
     tone: "border-emerald-200/80 bg-emerald-100/80 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-500/15 dark:text-emerald-300",
   },
 ] as const satisfies ReadonlyArray<{
@@ -62,6 +66,7 @@ const summaryCards = [
   label: string
   subtext: string
   icon: React.ComponentType<{ className?: string }>
+  href: string
   tone: string
 }>
 
@@ -539,9 +544,10 @@ export function VendorOverview() {
               const Icon = card.icon
 
               return (
-                <article
+                <Link
                   key={card.key}
-                  className="rounded-2xl border border-border/70 bg-card p-5 shadow-[0_18px_50px_-44px_rgba(42,38,34,0.45)] transition-colors duration-200 hover:border-gold/40 dark:shadow-[0_20px_60px_-44px_rgba(0,0,0,0.9)]"
+                  href={card.href}
+                  className="rounded-2xl border border-border/70 bg-card p-5 shadow-[0_18px_50px_-44px_rgba(42,38,34,0.45)] transition-colors duration-200 outline-none hover:border-gold/40 focus-visible:ring-2 focus-visible:ring-gold/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:shadow-[0_20px_60px_-44px_rgba(0,0,0,0.9)]"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <p className="max-w-[9.5rem] text-sm leading-snug font-medium text-muted-foreground">
@@ -562,7 +568,7 @@ export function VendorOverview() {
                   <p className="mt-2 text-xs text-muted-foreground">
                     {card.subtext}
                   </p>
-                </article>
+                </Link>
               )
             })}
 

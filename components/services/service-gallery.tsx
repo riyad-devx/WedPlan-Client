@@ -3,6 +3,7 @@
 import * as React from "react"
 import { ImageOff } from "lucide-react"
 
+import { SafeImage } from "@/components/ui/safe-image"
 import { cn } from "@/lib/utils"
 
 export function ServiceGallery({
@@ -25,18 +26,16 @@ export function ServiceGallery({
   return (
     <div className="space-y-3">
       <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-border/70 bg-muted">
-        {current ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={current}
-            alt={title}
-            className="size-full object-cover"
-          />
-        ) : (
-          <div className="grid size-full place-items-center bg-muted">
-            <ImageOff className="size-8 text-muted-foreground" />
-          </div>
-        )}
+        <SafeImage
+          src={current}
+          alt={title}
+          className="size-full object-cover"
+          fallback={
+            <div className="grid size-full place-items-center bg-muted">
+              <ImageOff className="size-8 text-muted-foreground" />
+            </div>
+          }
+        />
 
         <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3.5 py-1.5 text-[0.62rem] font-semibold tracking-[0.16em] text-[#722F37] uppercase shadow-sm backdrop-blur-sm">
           {category}
@@ -59,8 +58,16 @@ export function ServiceGallery({
                   : "border-transparent opacity-70 hover:opacity-100",
               )}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={image} alt="" className="size-full object-cover" />
+              <SafeImage
+                src={image}
+                alt=""
+                className="size-full object-cover"
+                fallback={
+                  <div className="grid size-full place-items-center bg-muted">
+                    <ImageOff className="size-4 text-muted-foreground" />
+                  </div>
+                }
+              />
             </button>
           ))}
         </div>
